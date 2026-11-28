@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 
 const isProd = process.env.NODE_ENV === "production";
+const productMode = process.env.SITE_MODE !== "marketing";
 
 /* Marketing hardening (spec §13). The CSP allows exactly what the landing
    page needs: self-hosted assets (next/font bundles Google fonts locally),
@@ -14,7 +15,7 @@ const csp = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data:",
   // Landing product-demo video is hosted on Bunny CDN.
-  "media-src 'self' https://oriant-media-storage.b-cdn.net",
+  `media-src 'self' https://oriant-media-storage.b-cdn.net${productMode ? " blob: mediastream:" : ""}`,
   `connect-src 'self'${isProd ? "" : " ws: wss:"}`,
   "object-src 'none'",
   "base-uri 'self'",
@@ -29,8 +30,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value:
-      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+    value: `camera=(), microphone=(${productMode ? "self" : ""}), geolocation=(), payment=(), usb=(), interest-cohort=()`,
   },
   {
     key: "Strict-Transport-Security",

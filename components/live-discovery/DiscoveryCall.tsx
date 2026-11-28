@@ -1,0 +1,378 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, AudioLines, Check, CheckCheck, ChevronRight, FileText, Keyboard, Mic, MicOff, NotebookPen, Pencil, Phone, PhoneOff, RotateCcw, ShieldCheck, Workflow } from "lucide-react";
+import BrandLogo from "@/components/brand/BrandLogo";
+import type { CompanyReport } from "@/lib/contracts";
+import { emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
+import { useDiscoveryCall } from "./useDiscoveryCall";
+import styles from "./DiscoveryCall.module.css";
+
+const api = "/api/onboarding/live";
+const opening = "What’s one job your team keeps doing by hand?";
+const phases = ["Business", "Workflow", "Approvals", "Brief"] as const;
+type Phase = (typeof phases)[number];
+type DraftSnapshot = { draft: LiveDraft; approvedRevision: number | null };
+type ReportResult = { report: CompanyReport; sessionId: string; revision: number };
+type DraftChanges = Partial<Record<LiveField, string>>;
+type DraftEdit = { fields: LiveDraft["fields"]; changes: DraftChanges };
+
+const labels: Record<LiveField, string> = {
+  company_name: "Business name", company_intro: "What your business does", team_size: "Team size",
+  repetitive_task: "Task to improve", workflow_trigger: "What starts the work",
+  workflow_steps: "Steps today", selected_tools: "Tools in use",
+  workflow_data_inputs: "Information needed", handoffs: "People and handoffs",
+  human_decisions: "Decisions that stay with a person", workflow_success: "What success looks like",
+  proposed_work: "What Oriant could prepare",
+};
+const groupFields: Record<Phase, readonly LiveField[]> = {
+  Business: ["company_name", "company_intro", "team_size", "repetitive_task"],
+  Workflow: ["workflow_trigger", "workflow_steps", "selected_tools", "workflow_data_inputs", "handoffs"],
+  Approvals: ["human_decisions", "proposed_work", "workflow_success"],
+  Brief: LIVE_FIELDS,
+};
+const phaseIcons = { Business: NotebookPen, Workflow, Approvals: ShieldCheck, Brief: FileText };
+const phaseTitles: Record<Phase, string> = {
+  Business: "Your business", Workflow: "How the work happens", Approvals: "Who makes the call", Brief: "Your discovery brief",
+};
+const emptyNotes: Record<Phase, string> = {
+  Business: "Your business and the task you want to improve will appear here as you talk.",
+  Workflow: "Describe the last time this task happened to start mapping its steps.",
+  Approvals: "Tell Oriant what it can prepare and which decisions need a person.",
+  Brief: "Start the call or type your answers to build your brief.",
+};
+
+function changedPhase(before: LiveDraft, after: LiveDraft): Phase {
+  const changed = (field: LiveField) => before.fields[field] !== after.fields[field];
+  if (groupFields.Approvals.some(changed)) return "Approvals";
+  if (groupFields.Workflow.some(changed)) return "Workflow";
+  return "Business";
+}
+
+function Caption({ text, owner }: { text: string; owner?: boolean }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const follow = useRef(true);
+  useEffect(() => {
+    if (line.current && follow.current) line.current.scrollTop = line.current.scrollHeight;
+  }, [text]);
+  return <p ref={line} className={owner ? styles.caller : styles.assistant} onScroll={event => {
+    const node = event.currentTarget;
+    follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 8;
+  }}>{owner && <span>You</span>}{text}</p>;
+}
+
+function Notes({ fields, phase, selectedStep, onSelectStep }: {
+  fields: LiveDraft["fields"]; phase: Phase; selectedStep: string | null; onSelectStep?: (step: string) => void;
+}) {
+  const captured = groupFields[phase].filter(field => fields[field].trim());
+  if (!captured.length) {
+    return <div className={styles.empty}>
+      <span className={styles.paper} aria-hidden="true"><i /><i /><i /></span>
+      <p>{emptyNotes[phase]}</p>
+    </div>;
+  }
+  return <dl className={styles.notes}>
+    {captured.map(field => <div key={field} className={field === "human_decisions" ? styles.boundary : undefined}>
+      <dt>{field === "human_decisions" && <ShieldCheck size={15} aria-hidden="true" />}{labels[field]}</dt>
+      <dd>{field === "workflow_steps" ? <ol className={styles.flow}>
+        {fields[field].split(/\n+/).filter(Boolean).map((step, i) => <li key={i}>{onSelectStep
+          ? <button type="button" aria-pressed={step === selectedStep} onClick={() => onSelectStep(step)}>{step}</button>
+          : step}</li>)}
+      </ol> : fields[field]}</dd>
+    </div>)}
+  </dl>;
+}
+
+function ReportView({ report }: { report: CompanyReport }) {
+  return <section className={styles.report} aria-label="Company report">
+    <div className={styles.kicker}><FileText size={14} aria-hidden="true" /> Company report · Version {report.version}</div>
+    <h2>{report.status === "approved" ? "Approved report" : "Review your report"}</h2>
+    <p>{report.exec}</p>
+    {report.constraints.length > 0 && <section className={styles.boundary}>
+      <h3><ShieldCheck size={16} aria-hidden="true" /> Approval boundaries</h3>
+      <ul>{report.constraints.map((item, i) => <li key={i}>{item}</li>)}</ul>
+    </section>}
+    {report.useCases.length > 0 && <section><h3>Proposed workflows</h3>
+      <ul>{report.useCases.map((item, i) => <li key={i}><strong>{item.name}</strong> · {item.trigger}</li>)}</ul>
+    </section>}
+    <details className={styles.details}><summary>Full report details</summary>
+      <dl className={styles.notes}>
+        {report.history[0]?.t && <div><dt>Report source</dt><dd>{report.history[0].t}</dd></div>}
+        {report.facts.map((item, i) => <div key={`fact-${i}`}><dt>{item.k}</dt><dd>{item.v}</dd></div>)}
+        {report.processes.map((item, i) => <div key={`process-${i}`}><dt>{item.name}</dt><dd>{[item.trigger, item.owner, item.systems, item.freq].filter(Boolean).join(" · ")}</dd></div>)}
+        {report.systems.map((item, i) => <div key={`system-${i}`}><dt>{item.name}</dt><dd>{item.use} · {item.status}</dd></div>)}
+        {report.pain.map((item, i) => <div key={`pain-${i}`}><dt>{item.t}</dt><dd>{item.detail}</dd></div>)}
+        {report.canvas.map((item, i) => <div key={`canvas-${i}`}><dt>{item.label}</dt><dd>{item.body}</dd></div>)}
+      </dl>
+    </details>
+  </section>;
+}
+
+export default function DiscoveryCall() {
+  const [draft, setDraft] = useState(emptyLiveDraft);
+  const latest = useRef(draft);
+  const [report, setReport] = useState<ReportResult | null>(null);
+  const [automatic, setAutomatic] = useState<Phase>("Business");
+  const [pinned, setPinned] = useState<Phase | null>(null);
+  const [selectedStep, setSelectedStep] = useState<string | null>(null);
+  const [edit, setEdit] = useState<DraftEdit | null>(null);
+  const [busy, setBusy] = useState<"restore" | "save" | "prepare" | "approve" | null>("restore");
+  const [restoreFailed, setRestoreFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [error, setError] = useState("");
+  const [dismissedCallError, setDismissedCallError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const asyncLock = useRef(false);
+  const notesPanel = useRef<HTMLElement>(null);
+
+  const acceptDraft = useCallback((incoming: LiveDraft) => {
+    if (incoming.revision < latest.current.revision) return;
+    if (incoming.revision !== latest.current.revision) {
+      setAutomatic(changedPhase(latest.current, incoming));
+      setReport(null);
+    }
+    latest.current = incoming;
+    setDraft(incoming);
+  }, []);
+  const call = useDiscoveryCall({ draft, onDraft: acceptDraft });
+  const phase = pinned ?? automatic;
+  const Icon = phaseIcons[phase];
+  const active = call.status !== "idle";
+  const transitioning = call.status === "connecting" || call.status === "ending";
+  const approved = report?.report.status === "approved";
+  const locked = Boolean(busy) || restoreFailed;
+  const hasFacts = LIVE_FIELDS.some(field => Boolean(draft.fields[field]));
+  const missing = REQUIRED_LIVE_FIELDS.filter(field => !draft.fields[field]?.trim());
+  const status = call.status === "connecting" ? "Connecting…" : call.status === "ending" ? "Ending call…" :
+    call.status === "connected" ? (call.muted ? "Microphone muted" : "In call") : approved ? "Call complete" : hasFacts ? "Ready to resume" : "Ready when you are";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { cache: "no-store" as const, signal: controller.signal };
+    async function restore() {
+      setBusy("restore");
+      setRestoreFailed(false);
+      try {
+        const [draftResponse, reportResponse] = await Promise.all([
+          fetch(`${api}/draft`, options), fetch(`${api}/report`, options),
+        ]);
+        if (!draftResponse.ok || !reportResponse.ok) throw new Error("We couldn’t load your saved discovery. Retry to continue.");
+        const [snapshot, result] = await Promise.all([draftResponse.json(), reportResponse.json()]) as [DraftSnapshot, ReportResult | { report: null; revision: number }];
+        if (controller.signal.aborted) return;
+        if (snapshot.approvedRevision != null && (result.report?.status !== "approved" || result.revision !== snapshot.approvedRevision)) {
+          throw new Error("Your discovery was approved. Retry to load the approved report.");
+        }
+        acceptDraft(snapshot.draft);
+        if (result.report && result.revision === latest.current.revision) {
+          setReport(result);
+          setPinned("Brief");
+          if (result.report.status === "approved") setEdit(null);
+        }
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        setRestoreFailed(true);
+        setError(cause instanceof Error ? cause.message : "Couldn’t load discovery.");
+      } finally {
+        if (!controller.signal.aborted) setBusy(null);
+      }
+    }
+    void restore();
+    return () => controller.abort();
+  }, [acceptDraft, retry]);
+
+  function startEditing(target: Phase) {
+    setError("");
+    setDismissedCallError(call.error);
+    setPinned(target);
+    setEdit({ fields: latest.current.fields, changes: {} });
+    requestAnimationFrame(() => {
+      const first = notesPanel.current?.querySelector<HTMLTextAreaElement>("textarea");
+      first?.focus();
+    });
+  }
+
+  async function restoreApprovedReport() {
+    if (active) await call.end();
+    setAnnouncement("This report was approved in another window.");
+    setRetry(count => count + 1);
+  }
+
+  async function saveChanges() {
+    if (!edit || asyncLock.current) return;
+    const changes: DraftChanges = {};
+    for (const field of LIVE_FIELDS) {
+      const typed = edit.changes[field]?.trim();
+      if (typed !== undefined && typed !== edit.fields[field]) changes[field] = typed;
+    }
+    if (!Object.keys(changes).length) { setEdit(null); return; }
+    asyncLock.current = true;
+    setBusy("save");
+    setError("");
+    try {
+      const init = await fetch(`${api}/draft`, { method: "POST", cache: "no-store" });
+      const initBody = await init.json();
+      if (!init.ok) throw new Error(initBody.error || "Couldn’t open your draft.");
+      const current: LiveDraft = initBody.draft;
+      acceptDraft(current);
+      if (initBody.approvedRevision != null) return await restoreApprovedReport();
+      const overlapping = LIVE_FIELDS.filter(field => changes[field] !== undefined && current.fields[field] !== edit.fields[field] && changes[field] !== current.fields[field]);
+      if (overlapping.length) {
+        setEdit({ fields: current.fields, changes });
+        throw new Error(`The call updated ${overlapping.map(field => labels[field].toLowerCase()).join(", ")}. Check your wording and save again to use your edit.`);
+      }
+      const response = await fetch(`${api}/draft`, {
+        method: "PATCH", cache: "no-store", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ baseRevision: current.revision, operationId: crypto.randomUUID(), changes }),
+      });
+      const body = await response.json();
+      if (body.draft) acceptDraft(body.draft);
+      if (!response.ok) {
+        if (body.approvedRevision != null) return await restoreApprovedReport();
+        throw new Error(body.error || "Couldn’t save your notes.");
+      }
+      setEdit(null);
+      setAnnouncement("Your edits are saved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn’t save your notes.");
+    } finally {
+      asyncLock.current = false;
+      setBusy(null);
+    }
+  }
+
+  async function updateReport(action: "prepare" | "approve") {
+    if (asyncLock.current || active || edit) return;
+    asyncLock.current = true;
+    setBusy(action);
+    setError("");
+    const revision = latest.current.revision;
+    try {
+      const response = await fetch(`${api}/report`, {
+        method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, revision }),
+      });
+      const body = await response.json();
+      if (!response.ok) {
+        if (response.status === 409) setRetry(count => count + 1);
+        throw new Error(body.error || "Couldn’t update the company report.");
+      }
+      if (latest.current.revision !== revision || body.revision !== revision) {
+        throw new Error("The brief changed. Review the latest answers and prepare the report again.");
+      }
+      setReport(body);
+      setAnnouncement(action === "approve" ? "Your report is approved." : "Your company report is ready to review.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Couldn’t update the company report.");
+    } finally {
+      asyncLock.current = false;
+      setBusy(null);
+    }
+  }
+
+  async function endCall() {
+    await call.end();
+    if (!edit && LIVE_FIELDS.some(field => latest.current.fields[field])) setPinned("Brief");
+  }
+
+  return <main className={styles.page}>
+    <header className={styles.header}>
+      <div className={styles.headerInner}>
+        <Link href="/" aria-label="Oriant home" className={styles.brand}><BrandLogo size={23} /></Link>
+        <span className={styles.divider} aria-hidden="true" /><h1>Discovery call</h1>
+        <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
+      </div>
+    </header>
+
+    <div className={styles.workspace}>
+      <section className={styles.conversation} aria-label="Call with Oriant">
+        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{status}</div>
+        <div className={styles.orb} data-active={call.status === "connected" && !call.muted} aria-hidden="true">
+          <AudioLines className={styles.orbMark} strokeWidth={1.3} />
+        </div>
+        <p className={styles.kicker}>{active ? "Oriant · Live captions" : "Oriant"}</p>
+        {active && call.assistantCaption ? <Caption text={call.assistantCaption} /> :
+          <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : hasFacts ? "Shall we pick up where we left off?" : opening}</p>}
+        {active && call.userCaption && <Caption text={call.userCaption} owner />}
+        {!active && !approved && <p className={styles.helper}>{hasFacts ? "Continue the conversation or review the workflow you’ve captured." : "Walk Oriant through the last time it happened. Your workflow will take shape alongside the call."}</p>}
+        {call.error && call.error !== dismissedCallError && !approved && <p role="alert" className={styles.error}>{call.error}</p>}
+        {!approved && <div className={styles.controls} data-active={active}>
+          {active ? <>
+            <button type="button" className={styles.secondary} disabled={call.status !== "connected"} onClick={call.toggleMute} aria-pressed={call.muted}>
+              {call.muted ? <MicOff size={17} /> : <Mic size={17} />}{call.muted ? "Unmute" : "Mute"}
+            </button>
+            <button type="button" className={styles.end} disabled={call.status === "ending"} onClick={() => void endCall()}><PhoneOff size={17} />End call</button>
+          </> : <>
+            <button type="button" className={styles.primary} disabled={locked || Boolean(edit)} onClick={() => { setError(""); setDismissedCallError(""); setPinned(null); void call.start(); }}>
+              <Phone size={17} />{hasFacts ? "Resume call" : "Call Oriant"}
+            </button>
+            <button type="button" className={styles.secondary} disabled={locked || Boolean(edit)} onClick={() => startEditing(phase)}>
+              <Keyboard size={18} />Type instead
+            </button>
+          </>}
+        </div>}
+        {!active && !approved && <p className={styles.privacy}>Starting a call shares microphone audio with OpenAI. Oriant saves your discovery notes.</p>}
+      </section>
+
+      <section className={styles.sheet} ref={notesPanel} aria-label="Discovery workspace">
+        <nav className={styles.phases} aria-label="Discovery phases">{phases.map(item =>
+          <button key={item} type="button" disabled={Boolean(edit) || locked} aria-current={phase === item ? "step" : undefined}
+            onClick={() => { setPinned(item); setError(""); }}>{item}</button>)}</nav>
+        <div className={styles.content}>
+          {(phase !== "Brief" || !report || edit) && <>
+            <div className={styles.heading}>
+              <span className={styles.icon}><Icon size={21} strokeWidth={1.6} aria-hidden="true" /></span>
+              {draft.revision > 0 && <span className={styles.saved}><CheckCheck size={14} />Saved</span>}
+            </div>
+            <h2>{phase === "Business" && draft.fields.company_name ? draft.fields.company_name : phaseTitles[phase]}</h2>
+          </>}
+          {edit ? <form className={styles.editor} onSubmit={event => { event.preventDefault(); void saveChanges(); }}>
+            {groupFields[phase].map(field => <label key={field}>
+              <span>{labels[field]}</span>
+              <textarea rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
+                maxLength={field === "workflow_steps" ? 8000 : 2400}
+                value={edit.changes[field] ?? draft.fields[field]} onFocus={() => call.focusField(field)}
+                disabled={busy === "save"} onChange={event => {
+                  const value = event.target.value;
+                  setEdit(current => current && ({ ...current, changes: { ...current.changes, [field]: value } }));
+                }} />
+              {(field === "workflow_steps" || field === "selected_tools") && <small>One {field === "workflow_steps" ? "step" : "tool"} per line.</small>}
+            </label>)}
+            <div className={styles.row}>
+              <button className={styles.primary} disabled={Boolean(busy) || transitioning}><Check size={16} />{busy === "save" ? "Saving…" : "Save notes"}</button>
+              <button type="button" className={styles.secondary} disabled={Boolean(busy)} onClick={() => { setEdit(null); setError(""); }}>Cancel</button>
+            </div>
+          </form> : phase === "Brief" && report ? <>
+            <ReportView report={report.report} />
+            <div className={styles.row}>
+              {approved ? <a className={styles.primary} href={`/app/planner?sessionId=${encodeURIComponent(report.sessionId)}`}>Open Planner <ArrowRight size={16} /></a> : <>
+                <button type="button" className={styles.primary} disabled={locked || active} onClick={() => void updateReport("approve")}>{busy === "approve" ? "Approving…" : "Approve and send to Planner"}<ArrowRight size={16} /></button>
+                <button type="button" className={styles.secondary} disabled={locked} onClick={() => startEditing("Brief")}><Pencil size={15} />Edit brief</button>
+              </>}
+            </div>
+          </> : <>
+            <Notes fields={draft.fields} phase={phase} selectedStep={selectedStep} onSelectStep={call.status === "connected" ? step => {
+              setPinned(phase);
+              setSelectedStep(step);
+              call.focusField("workflow_steps", step);
+            } : undefined} />
+            {phase === "Brief" && !approved && <>
+              {missing.length > 0 && <p className={styles.hint}>To prepare your report, add {missing.map(field => labels[field].toLowerCase()).join(", ")}.</p>}
+              {active && <p className={styles.hint}>End the call when you’re ready to prepare the report.</p>}
+              <button type="button" className={styles.primary} disabled={locked || active || Boolean(missing.length)} onClick={() => void updateReport("prepare")}>
+                <FileText size={17} />{busy === "prepare" ? "Preparing report…" : "Prepare company report"}
+              </button>
+            </>}
+            <div className={styles.sheetActions}>
+              {!approved && <button type="button" className={styles.textButton} disabled={locked} onClick={() => startEditing(phase)}><Pencil size={14} />{phase === "Brief" ? "Edit brief" : "Edit notes"}</button>}
+              {active && pinned && <button type="button" className={styles.textButton} onClick={() => setPinned(null)}><AudioLines size={15} />Follow conversation</button>}
+              {!active && phase !== "Brief" && hasFacts && <button type="button" className={styles.textButton} disabled={locked} onClick={() => setPinned("Brief")}>Review brief <ChevronRight size={15} /></button>}
+            </div>
+          </>}
+          {error && <div className={styles.error} role="alert">{error}{restoreFailed && <button type="button" onClick={() => { setError(""); setRetry(count => count + 1); }}><RotateCcw size={14} />Retry</button>}</div>}
+        </div>
+      </section>
+    </div>
+    <p role="status" className={styles.srOnly}>{active ? `${phase} workspace. ` : ""}{announcement}</p>
+  </main>;
+}

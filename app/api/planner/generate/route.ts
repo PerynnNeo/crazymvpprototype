@@ -13,6 +13,7 @@ import {
   workforcePlans,
 } from "@/lib/server/planner/db";
 import { proposeAgentPlan } from "@/lib/server/planner/generate";
+import { readOwnedLiveDraft } from "@/lib/server/live-discovery-store";
 
 interface GenerateBody {
   sessionId: string;
@@ -22,10 +23,18 @@ interface GenerateBody {
 export async function POST(req: NextRequest) {
   return withPlannerErrors(async () => {
     const body = (await req.json()) as GenerateBody;
-    if (!body.sessionId) throw new PlannerError(400, "sessionId is required.");
+    if (typeof body?.sessionId !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.sessionId)) {
+      throw new PlannerError(400, "A valid onboarding session ID is required.");
+    }
 
     const session = await getOnboardingSession(body.sessionId);
     if (!session) throw new PlannerError(404, "Session not found.");
+    if (session.external_id.startsWith("live:")) {
+      const owned = await readOwnedLiveDraft(req);
+      if (!owned || owned.sessionId !== session.id || owned.approvedRevision !== owned.draft.revision) {
+        throw new PlannerError(403, "Approve your discovery brief before generating its plan.");
+      }
+    }
 
     const org = await getOrganization(session.organization_id);
     if (!org) throw new PlannerError(404, "Organization not found.");

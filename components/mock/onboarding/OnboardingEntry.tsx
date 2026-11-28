@@ -15,18 +15,22 @@ export default function OnboardingEntry() {
   const [saving, setSaving] = useState<OnboardingChannel | null>(null);
 
   const choosePath = async (channel: OnboardingChannel) => {
+    if (channel === "voice") {
+      router.push("/app/onboarding");
+      return;
+    }
     setSaving(channel);
     setChannel(channel);
     try {
       const response = await fetch("/api/onboarding/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preferredChannel: channel, startCall: channel === "voice" }),
+        body: JSON.stringify({ preferredChannel: channel }),
       });
       if (!response.ok) throw new Error("Could not save your onboarding preference.");
       setOnboardingSync("saved");
-      setCallInProgress(channel === "voice");
-      router.push(channel === "voice" ? "/app/onboarding/voice-call" : "/app/onboarding");
+      setCallInProgress(false);
+      router.push("/app/onboarding/guided");
     } catch (error) {
       setOnboardingSync("error", error instanceof Error ? error.message : "Could not save your onboarding preference.");
       setSaving(null);

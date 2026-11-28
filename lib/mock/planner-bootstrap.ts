@@ -19,7 +19,9 @@ interface ContextResponse {
 
 export async function ensurePlanLoaded(): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const ctxRes = await fetch("/api/planner/context", { cache: "no-store" });
+    const sessionId = new URLSearchParams(window.location.search).get("sessionId");
+    const contextUrl = sessionId ? `/api/planner/context?sessionId=${encodeURIComponent(sessionId)}` : "/api/planner/context";
+    const ctxRes = await fetch(contextUrl, { cache: "no-store" });
     if (!ctxRes.ok) {
       const body = (await ctxRes.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "Could not load your plan context.");

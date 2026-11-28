@@ -1,7 +1,5 @@
-"use client";
-
-import VoiceDiscoveryCall from "@/components/mock/onboarding/VoiceDiscoveryCall";
+import { redirect } from "next/navigation";
 
 export default function VoiceDiscoveryCallPage() {
-  return <VoiceDiscoveryCall />;
+  redirect("/app/onboarding");
 }

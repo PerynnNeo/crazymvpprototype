@@ -16,11 +16,21 @@ npm run dev        # → http://localhost:3000
 npm run verify     # the executable proof — no keys, no network
 ```
 
+### Try the discovery call
+
+Open `/app/onboarding` in product mode and select **Call Oriant**. Describe a task you did this week, name the tools you used, and explain which decision a person must approve. The notes alongside the call follow the conversation. Pick a step to correct it, or select **Type instead** to edit the same brief. End the call to review the report. Approving the report opens the workforce planner for that business.
+
+The browser needs HTTPS or localhost and microphone permission. The server needs `OPENAI_API_KEY` with access to `gpt-live-1.1` and its `gpt-6-luna` delegate, plus a configured Supabase project with `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The existing AI& configuration supplies report summaries. When it is unavailable, the report uses the owner's saved wording. Return in the same browser to resume a draft. The original questionnaire is available at `/app/onboarding/guided`.
+
+Hosted setups should apply the [discovery access migration](supabase/migrations/20261128_live_discovery_server_access.sql) after the existing onboarding schema. It reserves direct table access for the server so guests reach their records through Oriant's owner-scoped routes.
+
+Run `npm run verify:discovery` to exercise saved-draft isolation, concurrent edits, corrections and approval retries locally.
+
 The runtime needs no key, no database and no `.env` to run end to end: a fixture
 reasoner, stub tools, a file-backed store and no background poller. Nothing
 reaches a real customer. Two caveats worth knowing before you start:
 
-- **The product shell at `/app/*` needs Supabase.** It fetches `/api/state` on
+- **The product shell at `/app/*` needs Supabase.** The guided workspace fetches `/api/state` on
   mount and blocks with a configuration message if that fails. The marketing page
   at `/` and the whole verification suite need nothing.
 - **`npm run verify` currently requires Node 22+** and is red on Node 20. See

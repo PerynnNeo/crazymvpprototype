@@ -41,7 +41,7 @@ export const AUTOPILOT_STOPS: ApStop[] = [
     run: async (ctx) => {
       ctx.s().resetDemo();
       await ctx.delay(350);
-      await ctx.go("/app/onboarding", 750);
+      await ctx.go("/app/onboarding/guided", 750);
     },
     pause: 400,
   },

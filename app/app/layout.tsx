@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import "./app.css";
 import AppShell from "@/components/mock/shell/AppShell";
 
@@ -15,6 +15,7 @@ export const metadata: Metadata = {
    the middleware redirect. */
 export const dynamic = "force-dynamic";
 
-export default function MockAppLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+export default async function MockAppLayout({ children }: { children: React.ReactNode }) {
+  const livePlanner = (await cookies()).has("oriant-live-plan");
+  return <AppShell livePlanner={livePlanner}>{children}</AppShell>;
 }

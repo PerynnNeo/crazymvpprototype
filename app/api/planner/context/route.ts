@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { readOwnedLiveDraft } from "@/lib/server/live-discovery-store";
 import { withPlannerErrors } from "@/lib/server/planner/http";
 import { PlannerError } from "@/lib/server/planner/errors";
 import { withDb } from "@/lib/server/store";
@@ -15,12 +16,22 @@ export const dynamic = "force-dynamic";
  * existing workforce plan for that session so the client never has to
  * blind-call generate.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   return withPlannerErrors(async () => {
-    const record = await withDb(async (db) => {
-      await hydrateOnboardingFromSupabase(db);
-      return resolveSessionRecord(db);
-    });
+    const requestedSession = request.nextUrl.searchParams.get("sessionId") ?? request.cookies.get("oriant-live-plan")?.value;
+    let record: { orgId: string; sessionId: string } | null;
+    if (requestedSession) {
+      const owned = await readOwnedLiveDraft(request);
+      if (!owned || owned.sessionId !== requestedSession || owned.approvedRevision !== owned.draft.revision) {
+        throw new PlannerError(403, "An approved discovery report for this browser is required.");
+      }
+      record = { orgId: owned.organizationId, sessionId: owned.sessionId };
+    } else {
+      record = await withDb(async (db) => {
+        await hydrateOnboardingFromSupabase(db);
+        return resolveSessionRecord(db);
+      });
+    }
     if (!record) throw new PlannerError(404, "No onboarding session found yet.");
 
     const handoff = await getRoleBHandoff(record.sessionId);

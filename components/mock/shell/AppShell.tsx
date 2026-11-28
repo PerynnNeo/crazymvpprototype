@@ -39,6 +39,29 @@ const JOURNEY_STORAGE_KEY = "oriant-demo-journey";
 
 export default function AppShell({
   children,
+  livePlanner = false,
+  laneEnv = {},
+}: {
+  children: React.ReactNode;
+  livePlanner?: boolean;
+  laneEnv?: LaneEnvDefaults;
+}) {
+  const pathname = usePathname();
+  // The call owns its draft. Mounting the sample shell here would restore a
+  // different company's latest session and put a second call status on screen.
+  if (pathname === "/app/onboarding" || pathname === "/app/onboarding/voice-call") {
+    return <div className="oa">{children}</div>;
+  }
+  if (livePlanner && pathname.startsWith("/app/planner")) {
+    return <div className="oa"><nav className="oa-page" aria-label="Discovery">
+      <a href="/app/onboarding">← Your discovery brief</a>
+    </nav>{children}</div>;
+  }
+  return <WorkspaceShell laneEnv={laneEnv}>{children}</WorkspaceShell>;
+}
+
+function WorkspaceShell({
+  children,
   laneEnv = {},
 }: {
   children: React.ReactNode;

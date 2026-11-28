@@ -277,7 +277,7 @@ export default function LandingNavbar() {
 
             <DemoGateLink className="lp-btn lp-btn--primary lp-btn--sm">
               <span className={styles.ctaFull}>{CTA.primary.label}</span>
-              <span className={styles.ctaShort}>Start Free</span>
+              <span className={styles.ctaShort}>{CTA.primary.label}</span>
             </DemoGateLink>
 
             <div className={styles.menuWrap}>

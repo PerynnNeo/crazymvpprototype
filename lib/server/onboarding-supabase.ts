@@ -10,6 +10,7 @@ import type {
   VoiceTurn,
 } from "../contracts";
 import type { buildDiscoveryHandoff } from "./discovery-handoff";
+import type { DiscoveryHandoffPayload } from "./planner/types";
 import { assertSupabaseConfigured, getSupabaseAdmin, supabaseLive } from "./supabase";
 
 function orgExternalKey(db: Db): string {
@@ -323,15 +324,21 @@ export async function mirrorDiscoveryHandoffToSupabase(
   const record = await resolveSessionRecord(db);
   if (!record) return "fixture";
 
+  await saveDiscoveryHandoff(record.sessionId, `discovery:${record.externalId}:report:${db.report.version}`, db.report.version, payload);
+  return "live";
+}
+
+export async function saveDiscoveryHandoff(sessionId: string, externalId: string, version: number, payload: DiscoveryHandoffPayload | ReturnType<typeof buildDiscoveryHandoff>) {
+  assertSupabaseConfigured();
+  const supabase = getSupabaseAdmin()!;
   const generatedAt = payload.generated_at;
-  const externalId = `discovery:${record.externalId}:report:${db.report.version}`;
   const result = await supabase
     .from("role_b_handoffs")
     .upsert({
       external_id: externalId,
-      session_id: record.sessionId,
+      session_id: sessionId,
       handoff_type: "discovery_findings",
-      report_version: db.report.version,
+      report_version: version,
       blueprint_version: null,
       idempotency_key: externalId,
       occurred_at: generatedAt,
@@ -342,7 +349,6 @@ export async function mirrorDiscoveryHandoffToSupabase(
     }, { onConflict: "external_id" });
 
   if (result.error) throw result.error;
-  return "live";
 }
 
 function parseAnswerRow(row: {

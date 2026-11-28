@@ -165,12 +165,13 @@ export async function proposeAgentPlan(input: {
 
   const system = [
     "You design a workforce plan for an AI operations platform.",
-    "Given a company's use cases, processes, pain points, and connected tools,",
+    "Given a company's use cases, processes, pain points, approval rules, and tools in use,",
     "propose one agent per use case. If an existing agent template is a good",
-    "match (by category and required-tools overlap with the connected tool",
+    "match (by category and required-tools overlap with the reported tool",
     "list), propose that template by its exact key. Otherwise propose a",
     "custom agent with templateKeyOrNull set to null.",
     "Only use template keys from the provided list — never invent one.",
+    "Respect human-only decisions and limit proposals to the owner's stated automation scope. A tool mentioned during discovery still needs a connection and permission.",
   ].join(" ");
 
   const user = [
@@ -179,7 +180,8 @@ export async function proposeAgentPlan(input: {
     `Processes: ${input.report.processes.map((p) => `${p.name} (trigger: ${p.trigger}, systems: ${p.systems})`).join("; ")}`,
     `Pain points: ${input.report.pain.map((p) => `${p.t}: ${p.detail}`).join("; ")}`,
     `Use cases: ${input.report.useCases.map((u) => `${u.name} (trigger: ${u.trigger}, risk: ${u.risk})`).join("; ")}`,
-    `Connected tool IDs: ${input.toolIds.join(", ") || "none"}`,
+    `Human approval rules: ${input.report.constraints.join("; ") || "to confirm"}`,
+    `Tools in use: ${input.toolIds.join(", ") || "none"}`,
     "Available templates:",
     templateSummary,
   ].join("\n");
