@@ -33,8 +33,8 @@ reaches a real customer. Two caveats worth knowing before you start:
 - **The product shell at `/app/*` needs Supabase.** The guided workspace fetches `/api/state` on
   mount and blocks with a configuration message if that fails. The marketing page
   at `/` and the whole verification suite need nothing.
-- **`npm run verify` currently requires Node 22+** and is red on Node 20. See
-  [Verification](#verification) — it is a tooling break, not a product defect.
+- **Use Node 22.x** for local development, production builds and verification.
+  The locked Supabase SDK requires Node 22 or newer.
 
 ---
 
@@ -290,7 +290,7 @@ through an injected `Clock` and ids through an injected factory, with no `Date.n
 `Math.random()` or `randomUUID()` in runtime library code. The sandbox verdict
 that Activation gates on cannot be flaky, because a flaky gate is no gate.
 
-### Current status
+### Running the verification suite on Node 20
 
 **`npm run verify` exits 1 on Node 20.** It passes M0–M2 and then dies at M3:
 
@@ -311,8 +311,7 @@ correctness one.
 | ❌ Blocked | m3 19 · m6 9 · m7 8 · collect 14 | **50** |
 | ⏸ Opt-in | pg 12 | — |
 
-Run it on **Node 22+**, where `require(ESM)` is supported. Nothing pins the
-version today — there is no `engines` field, no `.nvmrc` and no CI.
+Run the verification suite on Node 22.x, the version declared in `package.json`.
 
 ### Three findings worth naming, because they show what the tests are for
 
