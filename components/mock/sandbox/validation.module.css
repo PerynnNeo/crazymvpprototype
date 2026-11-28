@@ -1,0 +1,7 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 15px; }
+.panel { display: grid; align-content: start; gap: 12px; padding: clamp(18px, 3vw, 28px); }
+.panel button { justify-self: start; }
+.check, .knowledge summary { display: flex; gap: 10px; align-items: center; }
+.knowledge { margin: 20px clamp(14px, 3vw, 36px) 0; padding: 13px 17px; background: var(--oa-surface, white); border: 1px solid var(--oa-border, #d1d8db); border-radius: 12px; }
+.knowledge summary { cursor: pointer; font-weight: 600; }
+.knowledge p { margin: 14px 0; }

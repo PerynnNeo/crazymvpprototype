@@ -40,6 +40,10 @@
 
 .card { padding: 20px 22px; display: grid; gap: 14px; }
 .paper { padding: clamp(22px, 3vw, 34px); display: grid; gap: 18px; }
+.answerLabel { display: grid; gap: 8px; font-weight: 600; }
+.reportWidth { max-width: 860px; }
+.reportField { display: grid; gap: 7px; border-top: 1px solid var(--oa-border); padding-top: 15px; }
+.reportField p { margin: 0; white-space: pre-wrap; line-height: 1.55; }
 
 /* ── Preset: operating-mode radio cards (compact .oa-selectable) ── */
 

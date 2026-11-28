@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { NAV_SECTIONS, atLeast } from "@/lib/mock/state-machine";
+import { rehearsalHref } from "@/lib/demo/brightpath-client";
 import type { ShellLane } from "@/components/live/route-lane";
 import BrandLogo from "@/components/brand/BrandLogo";
 import styles from "./shell.module.css";
@@ -25,6 +26,7 @@ export default function SideNav({
   const callInProgress = useDemoStore((s) => s.onboarding.callInProgress);
   const pathname = usePathname();
   const router = useRouter();
+  const hrefFor = (route: string) => ready ? rehearsalHref(route) : route;
 
   return (
     <nav className={styles.nav} aria-label="Product phases">
@@ -40,8 +42,8 @@ export default function SideNav({
       {NAV_SECTIONS.map((section, i) => {
         const unlocked = ready && atLeast(journey, section.min);
         const isActive =
-          pathname.startsWith(section.route) ||
-          section.children.some((c) => pathname === c.route || pathname.startsWith(c.route + "/"));
+          pathname.startsWith(hrefFor(section.route).split("?")[0]) ||
+          section.children.some((c) => pathname === hrefFor(c.route).split("?")[0] || pathname.startsWith(c.route + "/"));
         // a section is "done" when the journey has moved past every child gate
         const nextSection = NAV_SECTIONS[i + 1];
         const done = ready && nextSection ? atLeast(journey, nextSection.min) && !isActive : false;
@@ -52,7 +54,7 @@ export default function SideNav({
               type="button"
               className={`${styles.navHead} ${isActive ? styles.navHeadActive : ""}`}
               disabled={!unlocked}
-              onClick={() => router.push(section.route)}
+              onClick={() => router.push(hrefFor(section.route))}
               aria-current={isActive ? "true" : undefined}
             >
               <span
@@ -75,7 +77,7 @@ export default function SideNav({
                     || child.route === "/app/discovery"
                     || child.route === "/app/discovery/review"
                   );
-                  const childActive = pathname === child.route;
+                  const childActive = pathname === hrefFor(child.route).split("?")[0];
                   if (callLocked) {
                     return (
                       <span
@@ -91,7 +93,7 @@ export default function SideNav({
                   return (
                     <Link
                       key={child.route}
-                      href={child.route}
+                      href={hrefFor(child.route)}
                       className={`${styles.navChild} ${
                         childActive ? styles.navChildActive : ""
                       } ${!childUnlocked ? styles.navChildLocked : ""}`}

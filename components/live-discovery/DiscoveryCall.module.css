@@ -25,7 +25,8 @@
 .brand { display: inline-flex; align-items: center; }
 .divider { height: 16px; width: 1px; background: #c7cdc6; }
 .header h1 { font: 600 14px/1.3 var(--font-manrope), system-ui, sans-serif; color: var(--soft-ink); }
-.guided { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--soft-ink); text-decoration: none; font-size: 13px; font-weight: 650; }
+.entryLinks { margin-left: auto; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px 18px; }
+.guided { display: flex; align-items: center; gap: 8px; color: var(--soft-ink); text-decoration: none; font-size: 13px; font-weight: 650; }
 .guided:hover { color: var(--blue); }
 .workspace { display: grid; grid-template-columns: minmax(0,.86fr) minmax(0,1.14fr); align-items: start; gap: clamp(32px,6vw,90px); padding: clamp(35px,6vw,82px) 0 72px; }
 .conversation { position: sticky; top: 28px; min-width: 0; padding: 6px 0 8px; }

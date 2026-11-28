@@ -15,7 +15,7 @@ export const INTEGRATIONS: Record<string, IntegrationDef> = {
     name: "Gmail",
     category: "Customer communication",
     kind: "app",
-    purpose: "Lets the Helpdesk Agent read incoming customer questions and prepare reply drafts, and the Marketing Agent queue campaign emails — nothing is sent without your approval.",
+    purpose: "Reads messages from your shared inbox and prepares customer replies and campaign emails for approval.",
     // The approved plan's actual roster. The retired BrightPath demo roster
     // used to sit here, which made this card claim agents the plan no longer
     // contains needed it.

@@ -18,6 +18,7 @@ import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Cable, LoaderCircle, Search, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
+import { isBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { INTEGRATIONS, INTEGRATION_TAB_ORDER } from "@/lib/mock/fixtures/integrations";
 import { RECOMMENDED_APP_IDS } from "@/lib/mock/fixtures/ids";
 import type { IntegrationDef } from "@/lib/mock/types";
@@ -64,7 +65,7 @@ export default function IntegrationsBody() {
   const toolByKey = useMemo(() => new Map(tools.map((t) => [t.toolKey, t])), [tools]);
 
   const refreshTools = useCallback(async (orgId: string) => {
-    const res = await fetch(`/api/integrations/${orgId}`, { cache: "no-store" });
+    const res = await rehearsalFetch(`/api/integrations/${orgId}`, { cache: "no-store" });
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "Could not load your integrations.");
@@ -79,7 +80,7 @@ export default function IntegrationsBody() {
     try {
       let orgId = organizationId;
       if (!orgId) {
-        const ctxRes = await fetch("/api/planner/context", { cache: "no-store" });
+        const ctxRes = await rehearsalFetch("/api/planner/context", { cache: "no-store" });
         if (!ctxRes.ok) throw new Error("Could not resolve your organization yet.");
         const ctx = (await ctxRes.json()) as { organizationId: string };
         orgId = ctx.organizationId;
@@ -170,7 +171,9 @@ export default function IntegrationsBody() {
               <p className={styles.progressLine}>
                 {readyCount} of {tools.length} plan connections ready
               </p>
-              <p className="oa-sub">Connect the tools your approved plan needs.</p>
+              <p className="oa-sub">{isBrightPathRehearsal()
+                ? "These sample accounts are local to the BrightPath demo."
+                : "Connect the tools your approved plan needs."}</p>
             </div>
             <div className={styles.progressBar}>
               <div
@@ -191,7 +194,7 @@ export default function IntegrationsBody() {
                 cannot answer, and the Activation gate would refuse them later
                 with the reason three screens behind. */}
             {readyCount === tools.length && (
-              <Link href="/app/build" className="oa-btn oa-btn--primary">
+              <Link href={isBrightPathRehearsal() ? "/app/brightpath/build" : "/app/build"} className="oa-btn oa-btn--primary">
                 Continue to Agent Factory
                 <ArrowRight size={15} aria-hidden />
               </Link>
@@ -210,7 +213,7 @@ export default function IntegrationsBody() {
             {list.map((def, i) => (
               <RecommendedCard
                 key={def.id}
-                def={def}
+                def={{ ...def, neededBy: toolByKey.get(def.id)?.neededByAgents ?? def.neededBy }}
                 status={statusOf(def)}
                 index={i}
                 onConnect={openConnect}

@@ -6,6 +6,7 @@
  * store hasn't been populated by a prior visit to /app/planner).
  */
 import { useDemoStore } from "./store";
+import { rehearsalFetch } from "@/lib/demo/brightpath-client";
 import type { AgentConfigExt, AgentTemplate, WorkforcePlanRow } from "@/lib/server/planner/types";
 
 interface ContextResponse {
@@ -21,7 +22,7 @@ export async function ensurePlanLoaded(): Promise<{ ok: true } | { ok: false; er
   try {
     const sessionId = new URLSearchParams(window.location.search).get("sessionId");
     const contextUrl = sessionId ? `/api/planner/context?sessionId=${encodeURIComponent(sessionId)}` : "/api/planner/context";
-    const ctxRes = await fetch(contextUrl, { cache: "no-store" });
+    const ctxRes = await rehearsalFetch(contextUrl, { cache: "no-store" });
     if (!ctxRes.ok) {
       const body = (await ctxRes.json().catch(() => ({}))) as { error?: string };
       throw new Error(body.error ?? "Could not load your plan context.");
@@ -42,7 +43,7 @@ export async function ensurePlanLoaded(): Promise<{ ok: true } | { ok: false; er
       throw new Error("No approved company report handoff found yet for this session.");
     }
 
-    const genRes = await fetch("/api/planner/generate", {
+    const genRes = await rehearsalFetch("/api/planner/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ sessionId: ctx.sessionId }),

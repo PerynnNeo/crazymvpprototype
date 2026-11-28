@@ -7,6 +7,8 @@ import BrandLogo from "@/components/brand/BrandLogo";
 import type { CompanyReport } from "@/lib/contracts";
 import { emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 import { useDiscoveryCall } from "./useDiscoveryCall";
+import { useBrightPathCall } from "./useBrightPathCall";
+import { endBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import styles from "./DiscoveryCall.module.css";
 
 const api = "/api/onboarding/live";
@@ -109,7 +111,7 @@ function ReportView({ report }: { report: CompanyReport }) {
   </section>;
 }
 
-export default function DiscoveryCall() {
+export default function DiscoveryCall({ rehearsal = false }: { rehearsal?: boolean }) {
   const [draft, setDraft] = useState(emptyLiveDraft);
   const latest = useRef(draft);
   const [report, setReport] = useState<ReportResult | null>(null);
@@ -124,7 +126,6 @@ export default function DiscoveryCall() {
   const [dismissedCallError, setDismissedCallError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const asyncLock = useRef(false);
-  const notesPanel = useRef<HTMLElement>(null);
 
   const acceptDraft = useCallback((incoming: LiveDraft) => {
     if (incoming.revision < latest.current.revision) return;
@@ -135,7 +136,9 @@ export default function DiscoveryCall() {
     latest.current = incoming;
     setDraft(incoming);
   }, []);
-  const call = useDiscoveryCall({ draft, onDraft: acceptDraft });
+  const liveCall = useDiscoveryCall({ draft, onDraft: acceptDraft });
+  const sample = useBrightPathCall(draft, acceptDraft);
+  const call = rehearsal ? sample : liveCall;
   const phase = pinned ?? automatic;
   const Icon = phaseIcons[phase];
   const active = call.status !== "idle";
@@ -155,7 +158,7 @@ export default function DiscoveryCall() {
       setRestoreFailed(false);
       try {
         const [draftResponse, reportResponse] = await Promise.all([
-          fetch(`${api}/draft`, options), fetch(`${api}/report`, options),
+          rehearsalFetch(`${api}/draft`, options), rehearsalFetch(`${api}/report`, options),
         ]);
         if (!draftResponse.ok || !reportResponse.ok) throw new Error("We couldn’t load your saved discovery. Retry to continue.");
         const [snapshot, result] = await Promise.all([draftResponse.json(), reportResponse.json()]) as [DraftSnapshot, ReportResult | { report: null; revision: number }];
@@ -186,10 +189,6 @@ export default function DiscoveryCall() {
     setDismissedCallError(call.error);
     setPinned(target);
     setEdit({ fields: latest.current.fields, changes: {} });
-    requestAnimationFrame(() => {
-      const first = notesPanel.current?.querySelector<HTMLTextAreaElement>("textarea");
-      first?.focus();
-    });
   }
 
   async function restoreApprovedReport() {
@@ -210,7 +209,7 @@ export default function DiscoveryCall() {
     setBusy("save");
     setError("");
     try {
-      const init = await fetch(`${api}/draft`, { method: "POST", cache: "no-store" });
+      const init = await rehearsalFetch(`${api}/draft`, { method: "POST", cache: "no-store" });
       const initBody = await init.json();
       if (!init.ok) throw new Error(initBody.error || "Couldn’t open your draft.");
       const current: LiveDraft = initBody.draft;
@@ -221,7 +220,7 @@ export default function DiscoveryCall() {
         setEdit({ fields: current.fields, changes });
         throw new Error(`The call updated ${overlapping.map(field => labels[field].toLowerCase()).join(", ")}. Check your wording and save again to use your edit.`);
       }
-      const response = await fetch(`${api}/draft`, {
+      const response = await rehearsalFetch(`${api}/draft`, {
         method: "PATCH", cache: "no-store", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ baseRevision: current.revision, operationId: crypto.randomUUID(), changes }),
       });
@@ -248,7 +247,7 @@ export default function DiscoveryCall() {
     setError("");
     const revision = latest.current.revision;
     try {
-      const response = await fetch(`${api}/report`, {
+      const response = await rehearsalFetch(`${api}/report`, {
         method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, revision }),
       });
@@ -280,41 +279,54 @@ export default function DiscoveryCall() {
       <div className={styles.headerInner}>
         <Link href="/" aria-label="Oriant home" className={styles.brand}><BrandLogo size={23} /></Link>
         <span className={styles.divider} aria-hidden="true" /><h1>Discovery call</h1>
-        <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
+        <nav className={styles.entryLinks} aria-label="Discovery options">
+          {rehearsal ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit rehearsal <ArrowRight size={15} aria-hidden="true" /></a> : <>
+            <a className={styles.guided} href="/app/onboarding?demo=brightpath">Try BrightPath demo</a>
+            <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
+          </>}
+        </nav>
       </div>
     </header>
 
     <div className={styles.workspace}>
       <section className={styles.conversation} aria-label="Call with Oriant">
-        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{status}</div>
+        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{rehearsal ? "BrightPath rehearsal · " : ""}{status}</div>
         <div className={styles.orb} data-active={call.status === "connected" && !call.muted} aria-hidden="true">
           <AudioLines className={styles.orbMark} strokeWidth={1.3} />
         </div>
-        <p className={styles.kicker}>{active ? "Oriant · Live captions" : "Oriant"}</p>
+        <p className={styles.kicker}>{active ? rehearsal ? `Oriant · Question ${sample.question} of ${sample.total}` : "Oriant · Live captions" : "Oriant"}</p>
         {active && call.assistantCaption ? <Caption text={call.assistantCaption} /> :
           <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : hasFacts ? "Shall we pick up where we left off?" : opening}</p>}
         {active && call.userCaption && <Caption text={call.userCaption} owner />}
         {!active && !approved && <p className={styles.helper}>{hasFacts ? "Continue the conversation or review the workflow you’ve captured." : "Walk Oriant through the last time it happened. Your workflow will take shape alongside the call."}</p>}
         {call.error && call.error !== dismissedCallError && !approved && <p role="alert" className={styles.error}>{call.error}</p>}
         {!approved && <div className={styles.controls} data-active={active}>
-          {active ? <>
+          {active && rehearsal ? <>
+            <button type="button" className={styles.primary} disabled={sample.saving} onClick={() => {
+              setPinned(null);
+              if (!sample.answered) void sample.answer();
+              else if (sample.question === sample.total) void endCall();
+              else sample.next();
+            }}>{sample.saving ? "Saving…" : !sample.answered ? "Use Sarah’s answer" : sample.question === sample.total ? "Review company brief" : "Next question"} <ChevronRight size={16} /></button>
+            {typeof window !== "undefined" && "speechSynthesis" in window && <button type="button" className={styles.secondary} onClick={sample.toggleMute}>{sample.muted ? "Read aloud" : "Mute audio"}</button>}
+          </> : active ? <>
             <button type="button" className={styles.secondary} disabled={call.status !== "connected"} onClick={call.toggleMute} aria-pressed={call.muted}>
               {call.muted ? <MicOff size={17} /> : <Mic size={17} />}{call.muted ? "Unmute" : "Mute"}
             </button>
             <button type="button" className={styles.end} disabled={call.status === "ending"} onClick={() => void endCall()}><PhoneOff size={17} />End call</button>
           </> : <>
             <button type="button" className={styles.primary} disabled={locked || Boolean(edit)} onClick={() => { setError(""); setDismissedCallError(""); setPinned(null); void call.start(); }}>
-              <Phone size={17} />{hasFacts ? "Resume call" : "Call Oriant"}
+              <Phone size={17} />{hasFacts ? "Resume call" : rehearsal ? "Start rehearsal call" : "Call Oriant"}
             </button>
             <button type="button" className={styles.secondary} disabled={locked || Boolean(edit)} onClick={() => startEditing(phase)}>
               <Keyboard size={18} />Type instead
             </button>
           </>}
         </div>}
-        {!active && !approved && <p className={styles.privacy}>Starting a call shares microphone audio with OpenAI. Oriant saves your discovery notes.</p>}
+        {!active && !approved && <p className={styles.privacy}>{rehearsal ? "Follow Sarah’s prepared conversation or type your own notes. Your rehearsal stays in this tab." : "Starting a call shares microphone audio with OpenAI. Oriant saves your discovery notes."}</p>}
       </section>
 
-      <section className={styles.sheet} ref={notesPanel} aria-label="Discovery workspace">
+      <section className={styles.sheet} aria-label="Discovery workspace">
         <nav className={styles.phases} aria-label="Discovery phases">{phases.map(item =>
           <button key={item} type="button" disabled={Boolean(edit) || locked} aria-current={phase === item ? "step" : undefined}
             onClick={() => { setPinned(item); setError(""); }}>{item}</button>)}</nav>
@@ -327,11 +339,11 @@ export default function DiscoveryCall() {
             <h2>{phase === "Business" && draft.fields.company_name ? draft.fields.company_name : phaseTitles[phase]}</h2>
           </>}
           {edit ? <form className={styles.editor} onSubmit={event => { event.preventDefault(); void saveChanges(); }}>
-            {groupFields[phase].map(field => <label key={field}>
+            {groupFields[phase].map((field, index) => <label key={field}>
               <span>{labels[field]}</span>
-              <textarea rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
+              <textarea autoFocus={index === 0} rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
                 maxLength={field === "workflow_steps" ? 8000 : 2400}
-                value={edit.changes[field] ?? draft.fields[field]} onFocus={() => call.focusField(field)}
+                value={edit.changes[field] ?? draft.fields[field]} onFocus={() => { if (!rehearsal) liveCall.focusField(field); }}
                 disabled={busy === "save"} onChange={event => {
                   const value = event.target.value;
                   setEdit(current => current && ({ ...current, changes: { ...current.changes, [field]: value } }));
@@ -351,10 +363,10 @@ export default function DiscoveryCall() {
               </>}
             </div>
           </> : <>
-            <Notes fields={draft.fields} phase={phase} selectedStep={selectedStep} onSelectStep={call.status === "connected" ? step => {
+            <Notes fields={draft.fields} phase={phase} selectedStep={selectedStep} onSelectStep={!rehearsal && liveCall.status === "connected" ? step => {
               setPinned(phase);
               setSelectedStep(step);
-              call.focusField("workflow_steps", step);
+              liveCall.focusField("workflow_steps", step);
             } : undefined} />
             {phase === "Brief" && !approved && <>
               {missing.length > 0 && <p className={styles.hint}>To prepare your report, add {missing.map(field => labels[field].toLowerCase()).join(", ")}.</p>}

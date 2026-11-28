@@ -15,6 +15,7 @@ import { Plug, Settings2 } from "lucide-react";
 import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { money } from "@/lib/mock/pricing";
 import { useDemoStore } from "@/lib/mock/store";
+import { isBrightPathRehearsal } from "@/lib/demo/brightpath-client";
 import type { PlannerSelection } from "./planner-utils";
 import styles from "./planner.module.css";
 
@@ -77,8 +78,7 @@ function AgentDetail({
         <div className={`${styles.insPanel} ${styles.insPanelAmber}`}>
           <p className={styles.insPanelTitle}>Design call needed</p>
           <p className={styles.insPanelBody}>
-            This custom agent needs a design call before it can be configured — coming in a future
-            update.
+            Define which cases it takes, what it may do, and when it hands a decision back to you.
           </p>
         </div>
       )}
@@ -89,7 +89,7 @@ function AgentDetail({
         style={{ width: "100%" }}
       >
         <Settings2 size={14} aria-hidden />
-        {approved ? "View configuration" : "Configure agent"}
+        {agent.status === "needs_information" ? "Open design interview" : approved ? "View configuration" : "Configure agent"}
       </Link>
     </>
   );
@@ -138,8 +138,8 @@ function PlanSummary({ costByAgentKey }: { costByAgentKey: Map<string, number> }
       <div className={styles.insPanel}>
         <p className={styles.insPanelTitle}>Estimated cost</p>
         <p className={styles.insPanelBody}>
-          {money(totalMonthly)}/mo across all agents, based on real usage estimates from your
-          company report.
+          {money(totalMonthly)}/mo across all agents{isBrightPathRehearsal()
+            ? " in the prepared BrightPath scenario." : ", based on usage estimates from your company report."}
         </p>
       </div>
     </>

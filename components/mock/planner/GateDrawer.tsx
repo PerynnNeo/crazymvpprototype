@@ -18,6 +18,7 @@ import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { useDemoStore } from "@/lib/mock/store";
 import { money } from "@/lib/mock/pricing";
 import { toast } from "@/components/mock/ui/Toaster";
+import { rehearsalFetch } from "@/lib/demo/brightpath-client";
 import styles from "./planner.module.css";
 
 interface CostEstimateResponse {
@@ -49,13 +50,14 @@ export default function GateDrawer({
     setApproving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/planner/${plan.id}/approve`, { method: "POST" });
+      const res = await rehearsalFetch(`/api/planner/${plan.id}/approve`, { method: "POST" });
       const body = (await res.json().catch(() => ({}))) as { error?: string; plan?: { status: string; approved_at?: string | null } };
       if (!res.ok) throw new Error(body.error ?? "Could not approve the plan.");
 
       useDemoStore.setState((st) => ({
         plan: { ...st.plan, status: "approved", approvedAt: body.plan?.approved_at ?? null },
       }));
+      useDemoStore.getState().setJourney("plan_approved");
       toast({
         title: "Workforce plan approved.",
         detail: "Next, connect the tools your agents need.",

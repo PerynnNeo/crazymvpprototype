@@ -53,7 +53,9 @@ function useWide(): boolean {
   return wide;
 }
 
-export default function SandboxScreen() {
+export default function SandboxScreen({ activationHref = "/app/deploy", approvalRequired = false, complaintPassed = false }: {
+  activationHref?: string; approvalRequired?: boolean; complaintPassed?: boolean;
+} = {}) {
   const router = useRouter();
   const reduced = useReducedMotion();
   const wide = useWide();
@@ -113,9 +115,8 @@ export default function SandboxScreen() {
     (!stopped && (phase === "running" || phase === "resuming")) ||
     phase === "paused_for_approval";
   const locked = scenarioRunActive || stressState === "running";
-  const bannerVisible =
-    (phase === "completed" || phase === "idle") && atLeast(journey, "validation_review");
-  const ready = atLeast(journey, "validation_review");
+  const ready = atLeast(journey, "validation_review") && (!approvalRequired || complaintPassed);
+  const bannerVisible = (phase === "completed" || phase === "idle") && ready;
 
   const runDisplayCount = !runScenario
     ? 0
@@ -267,7 +268,7 @@ export default function SandboxScreen() {
 
   const onContinue = () => {
     finishValidation();
-    router.push("/app/deploy");
+    router.push(activationHref);
   };
 
   /* Auto-play: run the complaint scenario, then approve the human checkpoint
@@ -363,7 +364,7 @@ export default function SandboxScreen() {
           <p className={styles.summaryNote}>
             {ready
               ? "Continue whenever you are ready."
-              : "Complete at least one scenario run."}
+              : approvalRequired ? "Complete the high-value complaint and review the remedy." : "Complete at least one scenario run."}
           </p>
         </div>
       </section>

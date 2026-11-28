@@ -57,7 +57,7 @@ export default function PlanList({
               className="oa-btn oa-btn--soft oa-btn--sm"
             >
               <Settings2 size={13} aria-hidden />
-              {approved ? "View" : "Configure"}
+              {agent.status === "needs_information" ? "Design agent" : approved ? "View" : "Configure"}
             </Link>
           </div>
         );

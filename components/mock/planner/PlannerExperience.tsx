@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CircleCheckBig, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
+import { rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { DUR, EASE } from "@/lib/mock/motion";
 import Drawer from "@/components/mock/ui/Drawer";
 import PlannerControls from "./PlannerControls";
@@ -46,7 +47,7 @@ export default function PlannerExperience() {
 
   const fetchCost = useCallback(async (planId: string) => {
     try {
-      const res = await fetch(`/api/planner/${planId}/cost-estimate`, { cache: "no-store" });
+      const res = await rehearsalFetch(`/api/planner/${planId}/cost-estimate`, { cache: "no-store" });
       if (res.ok) setCost(await res.json());
     } catch {
       // Non-fatal — cost display just falls back to "—".

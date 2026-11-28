@@ -8,6 +8,7 @@ import { Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
 import { PROGRESS_PHASES, phaseStatus } from "@/lib/mock/state-machine";
+import { rehearsalHref } from "@/lib/demo/brightpath-client";
 import styles from "./shell.module.css";
 
 export default function ProgressTracker({ ready }: { ready: boolean }) {
@@ -32,7 +33,7 @@ export default function ProgressTracker({ ready }: { ready: boolean }) {
               type="button"
               role="listitem"
               className={`${styles.progressStep} ${cls}`}
-              onClick={clickable ? () => router.push(phase.route) : undefined}
+              onClick={clickable ? () => router.push(rehearsalHref(phase.route)) : undefined}
               disabled={!clickable && status !== "active"}
               style={{ cursor: clickable ? "pointer" : "default" }}
               aria-current={status === "active" ? "step" : undefined}

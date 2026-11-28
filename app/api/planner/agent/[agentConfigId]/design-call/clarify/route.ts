@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { withPlannerErrors } from "@/lib/server/planner/http";
 import { PlannerError } from "@/lib/server/planner/errors";
 import { agentConfigs, agentDesignSessions, agentDesignTurns, workforcePlans } from "@/lib/server/planner/db";
-import { proposeClarifyingQuestions, synthesizeAgentSpec } from "@/lib/server/planner/design-call";
+import { awaitsDesign, proposeClarifyingQuestions, readInterviewCheckpoint, synthesizeAgentSpec } from "@/lib/server/planner/design-call";
 
 interface ClarifyBody {
   sessionId: string;
@@ -26,7 +26,21 @@ export async function POST(
     }
 
     const agent = await agentConfigs.get(agentConfigId);
-    if (!agent) throw new PlannerError(404, "Agent config not found.");
+    if (!agent || agent.archived_at) throw new PlannerError(404, "Agent config not found.");
+    const checkpoint = readInterviewCheckpoint(agent.config);
+    if (checkpoint && checkpoint.sessionId !== session.id) {
+      throw new PlannerError(409, "Another interview is active for this agent. Reopen it to continue.");
+    }
+    if (!awaitsDesign(agent)) {
+      // The specification was saved but the client may have missed the response.
+      if (agent.config?.spec && (checkpoint?.sessionId === session.id || session.status === "completed")) {
+        if (session.status !== "completed") {
+          await agentDesignSessions.update(session.id, { status: "completed", completed_at: new Date().toISOString() });
+        }
+        return NextResponse.json({ done: true, agent });
+      }
+      throw new PlannerError(409, "This agent is no longer awaiting a design interview.");
+    }
 
     const rawTurns = await agentDesignTurns.listBySession(body.sessionId);
     if (rawTurns.length === 0) throw new PlannerError(400, "No answers submitted yet.");
@@ -35,6 +49,9 @@ export async function POST(
       questionId: t.question_id,
       answer: t.confirmed_answer ?? t.transcript ?? "",
     }));
+    const answered = new Set(turns.map(t => t.questionId));
+    const pending = checkpoint?.questions.filter(q => !answered.has(q.id));
+    if (pending?.length) return NextResponse.json({ done: false, sessionId: session.id, questions: pending });
 
     // Best-effort name lookup, same as /start — not required for clarification to work.
     let agentName = agent.agent_key;
@@ -47,27 +64,41 @@ export async function POST(
       : undefined;
     if (proposal?.name) agentName = proposal.name;
 
-    const questions = await proposeClarifyingQuestions({
+    const questions = checkpoint?.round ? [] : await proposeClarifyingQuestions({
       designSessionId: body.sessionId,
       agentName,
       turns,
     });
 
     if (questions.length === 0) {
+      const spec = synthesizeAgentSpec(turns);
+      const updatedAgent = await agentConfigs.updateDesign(agent, checkpoint?.revision, {
+        config: { ...agent.config, spec }, status: "needs_configuration",
+      });
+      if (!updatedAgent) throw new PlannerError(409, "The interview changed. Retry to load its latest report.");
       await agentDesignSessions.update(body.sessionId, {
         status: "completed",
         completed_at: new Date().toISOString(),
       });
 
-      const spec = synthesizeAgentSpec(turns);
-      const updatedAgent = await agentConfigs.update(agentConfigId, {
-        config: { ...(agent.config ?? {}), spec },
-        status: "needs_configuration",
-      });
-
       return NextResponse.json({ done: true, agent: updatedAgent });
     }
 
-    return NextResponse.json({ done: false, sessionId: body.sessionId, questions });
+    // A follow-up can revisit an opening topic. Keep both answers in the report.
+    const usedIds = new Set([...answered, ...(checkpoint?.questions.map(q => q.id) ?? [])]);
+    const followups = questions.map(q => {
+      let id = q.id;
+      while (usedIds.has(id)) id = `clarify_${id}`;
+      usedIds.add(id);
+      return { ...q, id };
+    });
+    const updated = await agentConfigs.updateDesign(agent, checkpoint?.revision, {
+      config: { ...agent.config, designInterview: {
+        sessionId: session.id, questions: [...(checkpoint?.questions ?? []), ...followups],
+        round: 1, revision: crypto.randomUUID(),
+      } },
+    });
+    if (!updated) throw new PlannerError(409, "The interview changed. Retry to see its latest questions.");
+    return NextResponse.json({ done: false, sessionId: body.sessionId, questions: followups });
   });
 }

@@ -10,7 +10,7 @@
  */
 import { aiandJson } from "../providers/aiand";
 import { PlannerError } from "./errors";
-import type { AgentSpec } from "./types";
+import type { AgentConfigExt, AgentSpec } from "./types";
 import type { CompanyReport } from "../../contracts";
 
 export interface DesignCallQuestion {
@@ -19,6 +19,33 @@ export interface DesignCallQuestion {
   reason: string;
   helperText: string;
   examples: string[];
+}
+
+/** The question wording and round live with the agent so the interview can resume on any browser. */
+export interface DesignInterviewCheckpoint {
+  sessionId: string;
+  questions: DesignCallQuestion[];
+  round: number;
+  revision: string;
+}
+
+/** Older custom proposals sometimes start at needs_configuration without a recorded design. */
+export function awaitsDesign(agent: AgentConfigExt): boolean {
+  if (agent.agent_type !== "custom" || agent.archived_at) return false;
+  if (agent.status === "needs_information") return true;
+  const spec = agent.config?.spec;
+  const hasReport = spec && typeof spec === "object" && Object.values(spec).some(value =>
+    typeof value === "string" ? value.trim() : value && typeof value === "object" &&
+      Object.values(value).some(note => typeof note === "string" && note.trim()));
+  return agent.status === "needs_configuration" && !hasReport;
+}
+
+export function readInterviewCheckpoint(config: Record<string, unknown> | null): DesignInterviewCheckpoint | null {
+  const data = config?.designInterview as Partial<DesignInterviewCheckpoint> | undefined;
+  if (!data || typeof data.sessionId !== "string" || typeof data.revision !== "string"
+    || typeof data.round !== "number" || !Array.isArray(data.questions)
+    || !data.questions.every(isDesignCallQuestion)) return null;
+  return data as DesignInterviewCheckpoint;
 }
 
 interface QuestionsResponse {

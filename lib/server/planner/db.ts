@@ -28,6 +28,7 @@ import type {
   WorkforcePlanRow,
   WorkforcePlanSnapshotRow,
 } from "./types";
+import { createHash } from "node:crypto";
 
 function restConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -219,6 +220,20 @@ export const agentConfigs = {
   create: (row: Partial<AgentConfigExt>) => pgInsert<AgentConfigExt>("agent_configs", row),
   update: (id: string, patch: Partial<AgentConfigExt>) =>
     pgUpdate<AgentConfigExt>("agent_configs", id, patch),
+  /** Compare the interview revision before saving so a late reply cannot reopen a finished design. */
+  updateDesign: async (agent: AgentConfigExt, priorRevision: string | undefined, patch: Partial<AgentConfigExt>) => {
+    const { baseUrl, headers } = restConfig();
+    const conditions = new URLSearchParams({
+      id: `eq.${agent.id}`, archived_at: "is.null", status: `eq.${agent.status}`,
+      "config->designInterview->>revision": priorRevision ? `eq.${priorRevision}` : "is.null",
+    });
+    const res = await fetch(`${baseUrl}/agent_configs?${conditions}`, {
+      method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify(patch),
+    });
+    if (!res.ok) throw new Error(`Could not update design interview (${res.status}).`);
+    const rows = await res.json() as AgentConfigExt[];
+    return rows[0] ?? null;
+  },
   remove: (id: string) => pgDelete("agent_configs", id),
 };
 
@@ -276,6 +291,19 @@ export const agentDesignTurns = {
     ),
   create: (row: Partial<AgentDesignTurn>) =>
     pgInsert<AgentDesignTurn>("agent_design_turns", row),
+  /** Confirm a question once, even when a request gets retried across server instances. */
+  confirm: async (row: Pick<AgentDesignTurn, "design_session_id" | "question_id" | "transcript" | "confirmed_answer" | "source">) => {
+    const hash = createHash("sha256").update(JSON.stringify([row.design_session_id, row.question_id])).digest("hex");
+    const id = [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20, 32)].join("-");
+    const { baseUrl, headers } = restConfig();
+    const res = await fetch(`${baseUrl}/agent_design_turns?on_conflict=id`, {
+      method: "POST", headers: { ...headers, Prefer: "resolution=ignore-duplicates,return=representation" },
+      body: JSON.stringify({ ...row, id }),
+    });
+    if (!res.ok) throw new Error(`Could not confirm design answer (${res.status}).`);
+    const rows = await res.json() as AgentDesignTurn[];
+    return rows[0] ?? (await pgGet<AgentDesignTurn>(`agent_design_turns?id=eq.${id}&select=*`))[0];
+  },
   update: (id: string, patch: Partial<AgentDesignTurn>) =>
     pgUpdate<AgentDesignTurn>("agent_design_turns", id, patch),
   remove: (id: string) => pgDelete("agent_design_turns", id),

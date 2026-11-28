@@ -50,7 +50,7 @@ export default function Toaster() {
         bottom: 20,
         left: "50%",
         transform: "translateX(-50%)",
-        zIndex: 80,
+        zIndex: 59,
         display: "grid",
         gap: 8,
         width: "min(480px, calc(100vw - 32px))",
@@ -72,7 +72,6 @@ export default function Toaster() {
               alignItems: "center",
               gap: 12,
               padding: "12px 16px",
-              pointerEvents: "auto",
               boxShadow: "var(--oa-shadow-pop)",
             }}
           >
@@ -121,6 +120,7 @@ export default function Toaster() {
               <button
                 type="button"
                 className="oa-btn oa-btn--soft oa-btn--sm"
+                style={{ pointerEvents: "auto" }}
                 onClick={() => {
                   t.action?.onClick();
                   dismiss(t.id);
@@ -132,6 +132,7 @@ export default function Toaster() {
             <button
               type="button"
               className="oa-btn oa-btn--ghost oa-btn--icon"
+              style={{ pointerEvents: "auto" }}
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss notification"
             >

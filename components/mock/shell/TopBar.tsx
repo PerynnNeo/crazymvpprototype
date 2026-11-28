@@ -13,11 +13,13 @@ import {
   EyeOff,
   FastForward,
   HelpCircle,
+  LogOut,
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { useAutopilot } from "@/lib/mock/autopilot";
+import { endBrightPathRehearsal, isBrightPathRehearsal } from "@/lib/demo/brightpath-client";
 import type { ShellLane } from "@/components/live/route-lane";
 import {
   PROGRESS_PHASES,
@@ -53,6 +55,7 @@ export default function TopBar({
   const presentation = useAutopilot((s) => s.presentation);
   const setPresentation = useAutopilot((s) => s.setPresentation);
   const router = useRouter();
+  const rehearsal = ready && isBrightPathRehearsal();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -95,11 +98,11 @@ export default function TopBar({
       </span>
 
       <div className={styles.topActions}>
-        <AutopilotButton variant="chip" />
+        {!rehearsal && <AutopilotButton variant="chip" />}
         {/* Same rule as the sidebar footer: the chrome may only claim the lane
             the screen was actually resolved to. A refused lane gets no badge —
             the page itself is explaining that neither screen was chosen. */}
-        {lane === "demo" && <span className="oa-demo-badge">Sample data</span>}
+        {lane === "demo" && <span className="oa-demo-badge">{rehearsal ? "BrightPath rehearsal" : "Sample data"}</span>}
         {lane === "live" && <span className="oa-tag oa-tag--amber">Your workspace</span>}
 
         <Link
@@ -148,6 +151,11 @@ export default function TopBar({
                 className={styles.demoMenuItem}
                 onClick={() => {
                   setMenuOpen(false);
+                  if (rehearsal) {
+                    endBrightPathRehearsal();
+                    window.location.assign("/app/onboarding?demo=brightpath");
+                    return;
+                  }
                   resetDemo();
                   router.push("/app/onboarding");
                 }}
@@ -155,9 +163,15 @@ export default function TopBar({
                 <RotateCcw size={14} aria-hidden style={{ color: "var(--oa-red-ink)" }} />
                 Start over
               </button>
-              <hr className="oa-divider" style={{ margin: "6px 0" }} />
-              <p className={`oa-micro ${styles.demoMenuLabel}`}>Jump to…</p>
-              {FAST_FORWARD_TARGETS.map((t) => (
+              {rehearsal && (
+                <a href="/app/onboarding" role="menuitem" className={styles.demoMenuItem} onClick={endBrightPathRehearsal}>
+                  <LogOut size={14} aria-hidden />
+                  Exit rehearsal
+                </a>
+              )}
+              {!rehearsal && <hr className="oa-divider" style={{ margin: "6px 0" }} />}
+              {!rehearsal && <p className={`oa-micro ${styles.demoMenuLabel}`}>Jump to…</p>}
+              {!rehearsal && FAST_FORWARD_TARGETS.map((t) => (
                 <button
                   key={t.state}
                   type="button"

@@ -8,9 +8,10 @@
  * command button (available once planning has begun) and the route guard.
  * Supabase is required before the product shell becomes usable.
  */
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
+import { isBrightPathRehearsal, REHEARSAL_JOURNEY, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { useAutopilot } from "@/lib/mock/autopilot";
 import { guardRoute, atLeast, isJourneyState } from "@/lib/mock/state-machine";
 import {
@@ -36,6 +37,7 @@ import styles from "./shell.module.css";
  * browser session would deep-link a new viewer past the story.
  */
 const JOURNEY_STORAGE_KEY = "oriant-demo-journey";
+const subscribeToMount = () => () => {};
 
 export default function AppShell({
   children,
@@ -47,17 +49,18 @@ export default function AppShell({
   laneEnv?: LaneEnvDefaults;
 }) {
   const pathname = usePathname();
+  const rehearsal = useSyncExternalStore(subscribeToMount, isBrightPathRehearsal, () => false);
   // The call owns its draft. Mounting the sample shell here would restore a
   // different company's latest session and put a second call status on screen.
   if (pathname === "/app/onboarding" || pathname === "/app/onboarding/voice-call") {
     return <div className="oa">{children}</div>;
   }
-  if (livePlanner && pathname.startsWith("/app/planner")) {
+  if (livePlanner && !rehearsal && pathname.startsWith("/app/planner")) {
     return <div className="oa"><nav className="oa-page" aria-label="Discovery">
       <a href="/app/onboarding">← Your discovery brief</a>
     </nav>{children}</div>;
   }
-  return <WorkspaceShell laneEnv={laneEnv}>{children}</WorkspaceShell>;
+  return <Suspense fallback={null}><WorkspaceShell laneEnv={laneEnv}>{children}</WorkspaceShell></Suspense>;
 }
 
 function WorkspaceShell({
@@ -84,7 +87,17 @@ function WorkspaceShell({
   const setCallInProgress = useDemoStore((s) => s.setCallInProgress);
   const presentation = useAutopilot((s) => s.presentation);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
+  // The app router commits pathname and query together. Reading location.search
+  // during a client transition can pair the new pathname with the previous query.
+  const queryString = searchParams.toString();
+  const currentHref = queryString ? pathname + "?" + queryString : pathname;
+  const destination = mounted ? rehearsalHref(currentHref) : currentHref;
+
+  useEffect(() => {
+    if (destination !== currentHref) router.replace(destination);
+  }, [currentHref, destination, router]);
 
   useEffect(() => setMounted(true), []);
 
@@ -97,8 +110,9 @@ function WorkspaceShell({
      than ranked. The subscription keeps the copy current from then on,
      including Reset Demo, which persists "not_started" like any other step. */
   useEffect(() => {
+    const journeyKey = isBrightPathRehearsal() ? REHEARSAL_JOURNEY : JOURNEY_STORAGE_KEY;
     try {
-      const saved = sessionStorage.getItem(JOURNEY_STORAGE_KEY);
+      const saved = sessionStorage.getItem(journeyKey);
       if (isJourneyState(saved) && !atLeast(useDemoStore.getState().journey, saved)) {
         setJourney(saved);
       }
@@ -107,7 +121,7 @@ function WorkspaceShell({
     }
     return useDemoStore.subscribe((state) => {
       try {
-        sessionStorage.setItem(JOURNEY_STORAGE_KEY, state.journey);
+        sessionStorage.setItem(journeyKey, state.journey);
       } catch {
         // Same: a tab that cannot persist simply falls back to server sync.
       }
@@ -116,7 +130,7 @@ function WorkspaceShell({
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/state", { cache: "no-store" })
+    void rehearsalFetch("/api/state", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
           const error = await response.json().catch(() => ({})) as { error?: string; code?: string };
@@ -147,7 +161,7 @@ function WorkspaceShell({
           || activeSession?.status === "review_pending"
           || activeSession?.status === "approved"
           || activeSession?.status === "handed_off";
-        const next = phase === "report_approved" || payload.state?.report?.status === "approved"
+        const next = phase === "plan_approved" ? "plan_approved" : phase === "report_approved" || payload.state?.report?.status === "approved"
           ? "planning"
           : phase === "report_draft"
             ? "report_review"
@@ -177,11 +191,7 @@ function WorkspaceShell({
      narrative to skip, and applying it there bounced an owner whose workforce is
      genuinely activated to onboarding because a demo they never ran left
      `journey` at "not_started". A refused lane is outside it for the same
-     reason — see components/live/route-lane.ts.
-
-     The query is read from `window.location` rather than `useSearchParams`,
-     which would opt EVERY page under /app out of static prerendering (Next's
-     CSR bailout) to answer a question this effect only asks after mount. */
+     reason — see components/live/route-lane.ts. */
   useEffect(() => {
     if (!mounted) return;
     /* NOT BEFORE THE SERVER HAS ANSWERED. The journey starts at "not_started"
@@ -192,7 +202,7 @@ function WorkspaceShell({
        it wrong. `serverSynced` is set in that request's `finally`, so a failed
        sync still lets the guard run (against whatever the sessionStorage resume
        above restored) rather than disabling it. */
-    if (!serverSynced) return;
+    if (!serverSynced || currentHref !== destination) return;
     /* THE LINE THE COMMENT ABOVE HAS ALWAYS DESCRIBED, AND WHICH WAS MISSING.
        `demoJourneyGuardApplies` was imported at the top of this file and never
        called, so the exemption it exists to provide was inert: every
@@ -200,11 +210,11 @@ function WorkspaceShell({
        in. /app/build and /app/deploy were unreachable in a browser because of
        it — they rendered and were replaced with /app/onboarding in the same
        tick, which is why a rewritten Agent Factory still looked broken. */
-    const query = new URLSearchParams(window.location.search).get("live") ?? undefined;
+    const query = searchParams.get("live") ?? undefined;
     if (!demoJourneyGuardApplies(pathname, query, laneEnv)) return;
     const redirect = guardRoute(pathname, journey);
     if (redirect && redirect !== pathname) router.replace(redirect);
-  }, [mounted, serverSynced, pathname, journey, router, laneEnv]);
+  }, [mounted, serverSynced, pathname, searchParams, journey, router, laneEnv, currentHref, destination]);
 
   /* The shell's own honesty label. Resolved with the same inputs as the pages
      and the guard — pathname, `?live`, the server's lane env — so the sidebar
@@ -213,9 +223,9 @@ function WorkspaceShell({
      reason as the guard above. */
   useEffect(() => {
     if (!mounted) return;
-    const query = new URLSearchParams(window.location.search).get("live") ?? undefined;
-    setShellLane(shellLaneFor(pathname, query, laneEnv));
-  }, [mounted, pathname, laneEnv]);
+    const query = searchParams.get("live") ?? undefined;
+    setShellLane(isBrightPathRehearsal() ? "demo" : shellLaneFor(pathname, query, laneEnv));
+  }, [mounted, pathname, searchParams, laneEnv]);
 
   /* ⌘K / Ctrl+K opens the universal command palette (spec §19.1). */
   useEffect(() => {
@@ -258,7 +268,7 @@ function WorkspaceShell({
         <div className={styles.main}>
           <TopBar ready={mounted} lane={shellLane} />
           <ProgressTracker ready={mounted} />
-          <div className={styles.content}>{mounted ? children : null}</div>
+          <div className={styles.content}>{mounted && currentHref === destination ? children : null}</div>
           <MobileNav ready={mounted} />
         </div>
       </div>
@@ -280,7 +290,7 @@ function WorkspaceShell({
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <Toaster />
-      <AutopilotController />
+      {(!mounted || !isBrightPathRehearsal()) && <AutopilotController />}
     </div>
   );
 }

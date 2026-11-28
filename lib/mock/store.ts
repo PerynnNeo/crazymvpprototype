@@ -979,6 +979,13 @@ export const useDemoStore = create<DemoStore>()((set, get) => ({
       syncPlanFromServer: ({ organizationId, plan, agents, templates }) =>
         set((st) => {
           const templateById = new Map(templates.map((t) => [t.id, t]));
+          const proposalByKey = new Map<string, { name?: string; reasoning?: string }>();
+          for (const proposal of Array.isArray(plan.plan?.agents) ? plan.plan.agents : []) {
+            if (proposal && typeof proposal.agentKey === "string") proposalByKey.set(proposal.agentKey, {
+              name: typeof proposal.name === "string" ? proposal.name : undefined,
+              reasoning: typeof proposal.reasoning === "string" ? proposal.reasoning : undefined,
+            });
+          }
           const mapStatus = (status: string): PlanAgent["status"] => {
             if (status === "configured" || status === "ready") return "ready_to_build";
             if (status === "needs_information") return "needs_information";
@@ -999,6 +1006,7 @@ export const useDemoStore = create<DemoStore>()((set, get) => ({
           };
           const planAgents: PlanAgent[] = agents.map((a) => {
             const template = a.template_id ? templateById.get(a.template_id) : undefined;
+            const proposal = proposalByKey.get(a.agent_key);
             return {
               agentId: a.agent_key,
               status: mapStatus(a.status),
@@ -1008,8 +1016,8 @@ export const useDemoStore = create<DemoStore>()((set, get) => ({
               workflowOrder: [],
               configId: a.id,
               templateId: a.template_id ?? null,
-              name: template?.name ?? a.agent_key,
-              description: template?.description,
+              name: template?.name ?? proposal?.name ?? a.agent_key,
+              description: template?.description ?? proposal?.reasoning,
               requiredTools: a.required_tools ?? [],
               configSchema: template?.config_schema,
               realConfig: a.config ?? {},

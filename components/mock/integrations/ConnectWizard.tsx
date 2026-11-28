@@ -15,6 +15,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
 import Drawer from "@/components/mock/ui/Drawer";
 import { toast } from "@/components/mock/ui/Toaster";
+import { isBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import type { IntegrationDef } from "@/lib/mock/types";
 import { INTEGRATIONS } from "@/lib/mock/fixtures/integrations";
 import { OWNER } from "@/lib/mock/fixtures/ids";
@@ -71,7 +72,7 @@ export default function ConnectWizard({
     stopPolling();
     pollRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/integrations/${orgId}/${toolKey}/status`, { cache: "no-store" });
+        const res = await rehearsalFetch(`/api/integrations/${orgId}/${toolKey}/status`, { cache: "no-store" });
         if (!res.ok) return;
         const body = (await res.json()) as { status: string };
         if (body.status === "connected") {
@@ -94,8 +95,13 @@ export default function ConnectWizard({
     if (!def || !organizationId || phase === "polling" || phase === "opened") return;
     setError(null);
     try {
-      const res = await fetch(`/api/integrations/${organizationId}/${def.id}/connect`, { method: "POST" });
-      const body = (await res.json().catch(() => ({}))) as { error?: string; redirectUrl?: string };
+      const res = await rehearsalFetch(`/api/integrations/${organizationId}/${def.id}/connect`, { method: "POST" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string; redirectUrl?: string; status?: string };
+      if (isBrightPathRehearsal() && res.ok && body.status === "connected") {
+        setPhase("done");
+        onConnected();
+        return;
+      }
       if (!res.ok || !body.redirectUrl) throw new Error(body.error ?? "Could not start the connection.");
       window.open(body.redirectUrl, "_blank", "noopener,noreferrer");
       setPhase("opened");
@@ -124,7 +130,8 @@ export default function ConnectWizard({
 
   const stepBodies: (React.ReactNode | null)[] = [
     <p key="account" className="oa-sub">
-      You&apos;ll choose or sign in to your {def.name} account in the tab that opens.
+      {isBrightPathRehearsal() ? `Use the prepared BrightPath ${def.name} account for this rehearsal.`
+        : `You’ll choose or sign in to your ${def.name} account in the tab that opens.`}
     </p>,
 
     <div key="permissions" className={styles.manageStack}>
@@ -216,7 +223,7 @@ export default function ConnectWizard({
               ) : phase === "error" ? (
                 "Try again"
               ) : (
-                "Connect"
+                isBrightPathRehearsal() ? "Connect demo account" : "Connect"
               )}
             </button>
           </>

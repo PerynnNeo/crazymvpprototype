@@ -7,24 +7,22 @@
  * and GateDrawer.tsx). Resolves the live PlanAgent by configId, self-
  * bootstrapping via ensurePlanLoaded() if the store is empty (a direct
  * navigation, refresh, or shared link never visits /app/planner first, so
- * PlannerExperience's own bootstrap effect never runs). Then branches:
- *
- *   not found            → calm not-found state (stale link / real 404)
- *   needs_information    → "needs a design call" state (deferred this pass)
- *   otherwise            → SchemaConfigForm, driven by the template's
- *                          config_schema, POSTing straight to /configure
+ * PlannerExperience's own bootstrap effect never runs). Custom agents use
+ * their design interview and report; presets use the template's schema.
  */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, LoaderCircle, TriangleAlert } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
 import { DUR, EASE } from "@/lib/mock/motion";
 import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { toast } from "@/components/mock/ui/Toaster";
 import SchemaConfigForm from "./SchemaConfigForm";
+import CustomAgentInterview from "./CustomAgentInterview";
 import styles from "./agents.module.css";
 
 export default function AgentConfigPage({ agentId }: { agentId: string }) {
@@ -87,7 +85,7 @@ export default function AgentConfigPage({ agentId }: { agentId: string }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/planner/agent/${agentId}/configure`, {
+      const res = await rehearsalFetch(`/api/planner/agent/${agentId}/configure`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -138,17 +136,10 @@ export default function AgentConfigPage({ agentId }: { agentId: string }) {
         )}
       </motion.header>
 
-      {planAgent.status === "needs_information" ? (
-        <div className={`oa-card ${styles.card}`} style={{ padding: 26, display: "grid", gap: 10, justifyItems: "start" }}>
-          <p style={{ display: "flex", gap: 8, alignItems: "center", fontWeight: 650 }}>
-            <TriangleAlert size={16} aria-hidden style={{ color: "var(--oa-amber-ink)" }} />
-            Design call needed
-          </p>
-          <p className="oa-sub">
-            This is a custom agent — it needs a short design call before it can be configured.
-            That flow is coming in a future update.
-          </p>
-        </div>
+      {planAgent.status === "needs_information" || planAgent.templateId === null ? (
+        <CustomAgentInterview key={agentId} agentId={agentId} agent={planAgent}
+          readOnly={approved || planAgent.status === "ready_to_build"} onApprove={save}
+          saving={saving} saveError={error} />
       ) : (
         <motion.section
           className={`oa-card ${styles.card}`}
