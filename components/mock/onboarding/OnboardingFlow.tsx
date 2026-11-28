@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowRight, Check, ChevronLeft, LoaderCircle } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
@@ -76,6 +77,10 @@ export default function OnboardingFlow() {
   const setBusinessArea = useDemoStore((s) => s.setBusinessArea);
   const setRepetitiveTask = useDemoStore((s) => s.setRepetitiveTask);
   const setCurrentWorkflow = useDemoStore((s) => s.setCurrentWorkflow);
+  const setEmployeeCount = useDemoStore((s) => s.setEmployeeCount);
+  const setEmployeeEmails = useDemoStore((s) => s.setEmployeeEmails);
+  const setApprovalOwner = useDemoStore((s) => s.setApprovalOwner);
+  const setDepartmentApprovals = useDemoStore((s) => s.setDepartmentApprovals);
   const applyDemoCompany = useDemoStore((s) => s.useDemoCompany);
   const toggleTool = useDemoStore((s) => s.toggleTool);
   const captureSection = useDemoStore((s) => s.captureSection);
@@ -239,13 +244,8 @@ export default function OnboardingFlow() {
       return;
     }
     captureSection("team");
-    void persistPatch({ workflowBuilder: builder });
-  };
-
-  const onChangeBuilderAccess = (access: BuilderAccess) => {
-    setBuilderAccess(access);
-    captureSection("team");
-    void persistPatch({ builderAccess: access });
+    setBuilderAccess(null);
+    void persistPatch({ workflowBuilder: builder, builderAccess: null });
   };
 
   const onChangeAutomationScope = (scope: AutomationScope) => {
@@ -287,7 +287,42 @@ export default function OnboardingFlow() {
   const onChangeOrganizationShape = (shape: typeof onboarding.organizationShape) => {
     setOrganizationShape(shape);
     captureSection("team");
-    void persistPatch({ organizationShape: shape });
+    if (shape === "solo") {
+      setEmployeeCount("");
+      setEmployeeEmails([]);
+      setApprovalOwner("You");
+      void persistPatch({
+        organizationShape: shape,
+        employeeCount: null,
+        approvalOwner: "You",
+        employeeEmails: [],
+        departmentApprovals: [],
+      });
+      return;
+    }
+    setApprovalOwner("");
+    void persistPatch({ organizationShape: shape, approvalOwner: "" });
+  };
+
+  const onChangeApprovalOwner = (owner: string) => {
+    setApprovalOwner(owner);
+    void persistPatch({ approvalOwner: owner });
+  };
+
+  const onChangeDepartmentApprovals = (items: DepartmentApproval[]) => {
+    setDepartmentApprovals(items);
+    void persistPatch({ departmentApprovals: items });
+  };
+
+  const onChangeEmployeeCount = (count: string) => {
+    setEmployeeCount(count);
+    const parsed = Number.parseInt(count, 10);
+    void persistPatch({ employeeCount: Number.isFinite(parsed) && parsed > 0 ? parsed : null });
+  };
+
+  const onChangeEmployeeEmails = (emails: string[]) => {
+    setEmployeeEmails(emails);
+    void persistPatch({ employeeEmails: emails });
   };
 
   const onUseDemo = () => {
@@ -295,7 +330,8 @@ export default function OnboardingFlow() {
     setMode("assist");
     setOrganizationShape("solo");
     setWorkflowBuilder("self");
-    setBuilderAccess("workflows_only");
+    setBuilderAccess(null);
+    setApprovalOwner("You");
     setAutomationScope("focus_area");
     setBusinessArea("Operations");
     setRepetitiveTask("Rescheduling customer appointments over the phone");
@@ -308,42 +344,17 @@ export default function OnboardingFlow() {
     void persistPatch({
       mode: "assist",
       workflowBuilder: "self",
-      builderAccess: "workflows_only",
+      builderAccess: null,
       automationScope: "focus_area",
       businessArea: "Operations",
       repetitiveTask: "Rescheduling customer appointments over the phone",
       currentWorkflow: "Messages come in through Gmail and WhatsApp, the coordinator checks the calendar manually, then calls customers one by one to shift appointments and update the spreadsheet.",
-      intro: "We run BrightPath Home Services in Singapore, eighteen of us doing residential maintenance, around 650 customer requests a month. Too much of our day goes into sorting Gmail and WhatsApp messages by hand and rescheduling appointments over the phone. Marketing keeps waiting on me, and every Friday the finance team combs through overdue invoices manually.",
+      intro: "I run BrightPath Home Services in Singapore, providing residential maintenance and handling around 650 customer requests a month. Too much of my day goes into sorting Gmail and WhatsApp messages by hand and rescheduling appointments over the phone.",
       organizationShape: "solo",
-      employeeCount: 18,
-      approvalOwner: "Sarah Tan",
-      employeeEmails: ["marcus@brightpath.sg", "sarah@brightpath.sg", "jolene@brightpath.sg"],
-      departmentApprovals: [
-        {
-          department: "Finance",
-          processOwner: "Marcus Lim",
-          email: "marcus@brightpath.sg",
-          approver: "marcus@brightpath.sg",
-          setupDelegate: "marcus@brightpath.sg",
-          discoveryStatus: "completed",
-        },
-        {
-          department: "Operations",
-          processOwner: "Sarah Tan",
-          email: "sarah@brightpath.sg",
-          approver: "Sarah Tan",
-          setupDelegate: "Sarah Tan",
-          discoveryStatus: "completed",
-        },
-        {
-          department: "Marketing",
-          processOwner: "Jolene Ng",
-          email: "jolene@brightpath.sg",
-          approver: "jolene@brightpath.sg",
-          setupDelegate: "jolene@brightpath.sg",
-          discoveryStatus: "invited",
-        },
-      ],
+      employeeCount: null,
+      approvalOwner: "You",
+      employeeEmails: [],
+      departmentApprovals: [],
       selectedToolIds: [
         "gmail",
         "google-calendar",
@@ -398,7 +409,6 @@ export default function OnboardingFlow() {
       !onboarding.organizationShape
       || !onboarding.workflowBuilder
       || !onboarding.automationScope
-      || (onboarding.workflowBuilder === "invite" && !onboarding.builderAccess)
     ));
 
   const runBlueprintAction = async (action: "generate" | "approve" | "handoff") => {
@@ -487,6 +497,9 @@ export default function OnboardingFlow() {
             <p className={`oa-lead ${styles.heroLead}`}>
               We&apos;ll keep this simple: who&apos;s involved, what task you want to improve, and how it works today.
             </p>
+            {step === 0 && <Link href="/app/onboarding/guided/voice" className="oa-blue-text">
+              Answer the guided questions by voice
+            </Link>}
           </header>
 
           <nav className={styles.stepper} aria-label="Onboarding steps">
@@ -529,14 +542,20 @@ export default function OnboardingFlow() {
                   <ModeStep
                     organizationShape={onboarding.organizationShape}
                     workflowBuilder={onboarding.workflowBuilder}
-                    builderAccess={onboarding.builderAccess}
                     automationScope={onboarding.automationScope}
+                    employeeCount={onboarding.employeeCount}
+                    employeeEmails={employeeEmails}
+                    approvalOwner={onboarding.approvalOwner ?? ""}
+                    departmentApprovals={departmentApprovals}
                     usedDemo={onboarding.usedDemoCompany}
                     selectedToolIds={onboarding.selectedToolIds}
                     onOrganizationShapeChange={onChangeOrganizationShape}
                     onWorkflowBuilderChange={onChangeWorkflowBuilder}
-                    onBuilderAccessChange={onChangeBuilderAccess}
                     onAutomationScopeChange={onChangeAutomationScope}
+                    onEmployeeCountChange={onChangeEmployeeCount}
+                    onEmployeeEmailsChange={onChangeEmployeeEmails}
+                    onApprovalOwnerChange={onChangeApprovalOwner}
+                    onDepartmentApprovalsChange={onChangeDepartmentApprovals}
                     onUseDemo={onUseDemo}
                   />
                 )}

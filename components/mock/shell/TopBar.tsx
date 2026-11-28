@@ -60,6 +60,7 @@ export default function TopBar({
   const harborline = ready && isHarborlineRehearsal();
   const companyName = !ready ? "Workspace" : harborline ? "Harborline Property Management" : bakery ? "Sunrise Bakehouse" : "BrightPath Home Services";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -76,8 +77,28 @@ export default function TopBar({
     };
   }, [menuOpen]);
 
-  const phases = PROGRESS_PHASES;
-  const activePhase = ready ? phases.find((p) => phaseStatus(p, journey) === "active") ?? phases[phases.length - 1] : phases[0];
+  const activePhase = ready
+    ? PROGRESS_PHASES.find((p) => phaseStatus(p, journey) === "active") ??
+      PROGRESS_PHASES[PROGRESS_PHASES.length - 1]
+      : PROGRESS_PHASES[0];
+
+  const handleResetDemo = async () => {
+    if (resetting) return;
+    setResetting(true);
+    try {
+      const response = await fetch("/api/reset", { method: "POST" });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error ?? "Could not reset the Supabase demo data.");
+      }
+      resetDemo();
+      router.push("/app/onboarding");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Could not reset the demo.");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   return (
     <header className={styles.topbar}>
@@ -161,12 +182,12 @@ export default function TopBar({
                     window.location.assign(entry);
                     return;
                   }
-                  resetDemo();
-                  router.push("/app/onboarding");
+                  void handleResetDemo();
                 }}
+                disabled={resetting}
               >
                 <RotateCcw size={14} aria-hidden style={{ color: "var(--oa-red-ink)" }} />
-                Start over
+                {resetting ? "Starting over…" : "Start over"}
               </button>
               {rehearsal && (
                 <a href="/app/onboarding" role="menuitem" className={styles.demoMenuItem} onClick={endBrightPathRehearsal}>
