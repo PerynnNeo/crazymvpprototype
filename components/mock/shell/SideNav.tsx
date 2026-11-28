@@ -80,13 +80,14 @@ export default function SideNav({
                     || child.route === "/app/discovery/review"
                   );
                   const childActive = pathname === hrefFor(child.route).split("?")[0];
-                  if (callLocked) {
+                  const childEnabled = childUnlocked && !callLocked;
+                  if (!childEnabled) {
                     return (
                       <span
                         key={child.route}
                         className={`${styles.navChild} ${styles.navChildLocked}`}
                         aria-disabled="true"
-                        title="Available after your call"
+                        title={callLocked ? "Available after your call" : "Complete the earlier step to unlock this"}
                       >
                         {child.label}
                       </span>
@@ -98,9 +99,8 @@ export default function SideNav({
                       href={hrefFor(child.route)}
                       className={`${styles.navChild} ${
                         childActive ? styles.navChildActive : ""
-                      } ${!childUnlocked ? styles.navChildLocked : ""}`}
+                      }`}
                       aria-current={childActive ? "page" : undefined}
-                      tabIndex={childUnlocked ? 0 : -1}
                     >
                       {child.label}
                     </Link>

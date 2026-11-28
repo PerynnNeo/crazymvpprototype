@@ -30,7 +30,7 @@ export async function readLiveOffer(request: Request): Promise<Record<string, un
 }
 
 /** The same hourly network budget applies to company discovery and agent design. */
-export async function reserveAddressSlot(request: Request, organizationId: string, sessionId: string | null): Promise<void> {
+export async function reserveAddressSlot(request: Request, organizationId: string, sessionId: string | null, kind: VoiceUsage = "live"): Promise<void> {
   const db = getSupabaseAdmin();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!db || !key) throw new LiveDraftError(503, "Live call storage is unavailable.");
@@ -38,16 +38,16 @@ export async function reserveAddressSlot(request: Request, organizationId: strin
     ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown" : "local";
   const hour = Math.floor(Date.now() / 3_600_000);
   const digest = createHmac("sha256", key).update(`${hour}:${ip}`).digest("hex").slice(0, 32);
-  const prefix = `live-ip:${digest}:`;
+  const prefix = `${kind}-ip:${digest}:`;
   const { data, error } = await db.from("system_events").select("external_id").like("external_id", prefix + "%");
   if (error) throw new LiveDraftError(503, "Live call storage is unavailable.");
   const used = new Set((data ?? []).map(row => row.external_id));
-  for (let slot = 0; slot < 20; slot++) {
+  for (let slot = 0; slot < allowance[kind].hour; slot++) {
     const externalId = prefix + slot;
     if (used.has(externalId)) continue;
     const claimed = await db.from("system_events").insert({
       external_id: externalId, organization_id: organizationId, session_id: sessionId,
-      scope: "voice", event: "live_session_request", status: "completed", created_at: new Date().toISOString(),
+      scope: "voice", event: kind === "live" ? "live_session_request" : "guided_voice_request", status: "completed", created_at: new Date().toISOString(),
     });
     if (!claimed.error) return;
     if (claimed.error.code !== "23505") throw new LiveDraftError(503, "Live call storage is unavailable.");
@@ -55,18 +55,22 @@ export async function reserveAddressSlot(request: Request, organizationId: strin
   throw new LiveDraftError(429, "This network has reached its hourly live call limit. Try again later or continue typing.");
 }
 
-const localBudget = globalThis as typeof globalThis & { oriantPresentationStarts?: number[] };
+type VoiceUsage = "live" | "guided";
+// A guided interview makes a request for each question and recorded answer.
+const allowance = { live: { hour: 20, minute: 4 }, guided: { hour: 120, minute: 16 } };
+const localBudget = globalThis as typeof globalThis & { oriantPresentationStarts?: number[]; oriantGuidedVoiceStarts?: number[] };
 /** A presentation stores no business records. Hosted workers share the normal durable quota. */
-export async function reservePresentationCall(request: Request) {
+export async function reservePresentationCall(request: Request, kind: VoiceUsage = "live") {
   const loopback = ["127.0.0.1", "localhost", "[::1]"];
   const publicOrigin = request.headers.get("origin") ?? request.url;
   if (process.env.VERCEL !== "1" && loopback.includes(new URL(request.url).hostname) && loopback.includes(new URL(publicOrigin).hostname)) {
     const now = Date.now();
-    const starts = (localBudget.oriantPresentationStarts ?? []).filter(at => now - at < 3_600_000);
-    if (starts.length >= 20 || starts.filter(at => now - at < 60_000).length >= 4) {
+    const key = kind === "live" ? "oriantPresentationStarts" : "oriantGuidedVoiceStarts";
+    const starts = (localBudget[key] ?? []).filter(at => now - at < 3_600_000);
+    if (starts.length >= allowance[kind].hour || starts.filter(at => now - at < 60_000).length >= allowance[kind].minute) {
       throw new LiveDraftError(429, "The local call limit has been reached. Try again later or continue typing.");
     }
-    localBudget.oriantPresentationStarts = [...starts, now];
+    localBudget[key] = [...starts, now];
     return;
   }
   const db = getSupabaseAdmin();
@@ -78,7 +82,7 @@ export async function reservePresentationCall(request: Request) {
     id, external_key: "oriant:presentation-call-usage", name: "Oriant presentations",
   }, { onConflict: "id", ignoreDuplicates: true });
   if (result.error) throw new LiveDraftError(503, "Live call storage is unavailable.");
-  await reserveAddressSlot(request, id, null);
+  await reserveAddressSlot(request, id, null, kind);
 }
 
 export async function exchangeLiveOffer(sdp: string, session: object): Promise<string> {
