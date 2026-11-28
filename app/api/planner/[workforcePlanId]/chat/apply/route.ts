@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { withPlannerErrors } from "@/lib/server/planner/http";
+import { requireDesignOwner } from "@/lib/server/planner/design-owner";
 import { PlannerError } from "@/lib/server/planner/errors";
 import {
   workforcePlans,
@@ -14,6 +15,7 @@ import type { AgentConfigExt, DiffPreviewOp, WorkforcePlanRow } from "@/lib/serv
 
 interface ApplyBody {
   changeRequestId: string;
+  expectedVersion?: number;
 }
 
 const DEFAULT_CUSTOM_RUNTIME_MODEL = "zai-org/glm-5.2";
@@ -28,6 +30,12 @@ export async function POST(
     const body = (await req.json()) as Partial<ApplyBody>;
     if (!body.changeRequestId) throw new PlannerError(400, "changeRequestId is required.");
 
+    const { plan } = await requireDesignOwner(req, workforcePlanId);
+    if (body.expectedVersion !== undefined &&
+        (plan.status === "approved" || (plan.current_version ?? plan.version) !== body.expectedVersion)) {
+      throw new PlannerError(409, "The plan changed. Refresh it before proposing another change.");
+    }
+
     const changeRequest = await planChangeRequests.get(body.changeRequestId);
     if (!changeRequest) throw new PlannerError(404, "Change request not found.");
     if (changeRequest.workforce_plan_id !== workforcePlanId) {
@@ -36,9 +44,6 @@ export async function POST(
     if (changeRequest.applied) {
       throw new PlannerError(409, "This change request has already been applied.");
     }
-
-    const plan = await workforcePlans.get(workforcePlanId);
-    if (!plan) throw new PlannerError(404, "Workforce plan not found.");
 
     // Pre-mutation snapshot, at the current (not-yet-incremented) version.
     await ensureSnapshot(workforcePlanId, plan.current_version);

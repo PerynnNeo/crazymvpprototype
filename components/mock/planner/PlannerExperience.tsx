@@ -15,10 +15,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CircleCheckBig, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
-import { isBakehouseRehearsal, isHarborlineRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isBrightPathRehearsal, isBakehouseRehearsal, isHarborlineRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { DUR, EASE } from "@/lib/mock/motion";
 import Drawer from "@/components/mock/ui/Drawer";
 import PlannerControls from "./PlannerControls";
+import RefinementChat from "./RefinementChat";
 import PlanList from "./PlanList";
 import PlanInspector from "./PlanInspector";
 import GateDrawer from "./GateDrawer";
@@ -200,11 +201,8 @@ export default function PlannerExperience() {
 
                 <PlanList selection={selection} onSelect={setSelection} approved={approved} />
 
-                {!approved && !harborline && (
-                  <p className="oa-sub" style={{ marginTop: 12 }}>
-                    Adding, removing, and reordering agents via chat is coming in a future update —
-                    for now, configure each agent below and approve when ready.
-                  </p>
+                {!approved && plan.id && !isBrightPathRehearsal() && (
+                  <RefinementChat key={plan.id + "-" + plan.version} planId={plan.id} version={plan.version} onApplied={bootstrap} />
                 )}
               </section>
 

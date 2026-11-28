@@ -1027,7 +1027,7 @@ export const useDemoStore = create<DemoStore>()((set, get) => ({
             onboarding: { ...st.onboarding, organizationId },
             plan: {
               id: plan.id,
-              version: plan.version,
+              version: plan.current_version ?? plan.version,
               status: plan.status === "approved" ? "approved" : "draft",
               approvedAt: plan.approved_at ?? null,
               stale: false,

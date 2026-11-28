@@ -1,13 +1,15 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { withPlannerErrors } from "@/lib/server/planner/http";
+import { requireDesignOwner } from "@/lib/server/planner/design-owner";
 import { PlannerError } from "@/lib/server/planner/errors";
-import { workforcePlans, agentConfigs, agentTemplates, planChangeRequests } from "@/lib/server/planner/db";
+import { agentConfigs, agentTemplates, planChangeRequests } from "@/lib/server/planner/db";
 import { classifyChatMessage } from "@/lib/server/planner/chat";
 import type { DiffOp, DiffPreviewOp } from "@/lib/server/planner/types";
 
 interface ChatBody {
   message: string;
+  expectedVersion?: number;
 }
 
 function summarizeDiffOp(op: DiffOp): string {
@@ -35,8 +37,11 @@ export async function POST(
     const body = (await req.json()) as Partial<ChatBody>;
     if (!body.message?.trim()) throw new PlannerError(400, "message is required.");
 
-    const plan = await workforcePlans.get(workforcePlanId);
-    if (!plan) throw new PlannerError(404, "Workforce plan not found.");
+    const { plan } = await requireDesignOwner(req, workforcePlanId);
+    if (body.expectedVersion !== undefined &&
+        (plan.status === "approved" || (plan.current_version ?? plan.version) !== body.expectedVersion)) {
+      throw new PlannerError(409, "The plan changed. Refresh it before proposing another change.");
+    }
 
     const activeAgents = await agentConfigs.listActiveByPlan(workforcePlanId);
     const templates = await agentTemplates.list();
