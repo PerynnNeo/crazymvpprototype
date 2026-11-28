@@ -1,101 +1,199 @@
-# Would you pay this invoice?
+# Oriant product demo
 
-**Oriant product demo for hackathon judges · 1:59**
+**Full product journey · 4:34**
 
-[Watch the film](media/harborline-invoice-demo.mp4) · [English captions](media/harborline-invoice-demo.en.srt)
+[Watch the full product demo](media/oriant-full-workforce-demo.mp4) · [English captions](media/oriant-full-workforce-demo.en.srt)
 
-Leah runs operations for Harborline Property Management’s twelve buildings. The film follows one contractor invoice from the company interview to a held bill and an owner-approved correction request. It uses genuine GPT Live responses from two browser calls and a scripted voice for Leah and the narrator. The records and approval are held in an isolated workspace.
+To walk through the same company in Oriant, open the app at `/app/onboarding?demo=harborline`.
 
-To rehearse, start at `/app/onboarding?demo=harborline`. The vendor correspondence and finance records stay in this tab. For a written walkthrough, select **Type instead**, **Use Leah’s brief**, then **Save notes**. To repeat the journey, choose **Options → Start over**.
+Leah runs operations at Harborline Property Management. Her team reviews contractor invoices for twelve commercial buildings. The filmed journey follows the same two-agent workforce from company discovery to Leah’s operating dashboard.
 
-## 0:00–0:09 · Would you pay this invoice?
+The demonstration uses Oriant’s product screens and isolated Harborline business records. Both interviews use captured GPT Live audio. Leah and the narrator have scripted voices. Tools execute in workspace practice mode. The contractor correspondence and payment records stay inside the workspace.
 
-Open on Northbank Mechanical’s invoice for Calder House. Show the amount due, signature, and authorized total before revealing a discrepancy.
+## 0:00–0:12 · What Oriant is built for
 
-**Narrator**
+Show Oriant’s landing page and the button to start company discovery.
 
-The contractor did the work. The building manager signed it off. The invoice matches the approved price to the dollar. Would you put it in Friday’s payment run?
+**0:00 · Narrator**
 
-## 0:09–0:16 · Harborline Property Management
+Oriant is built for business owners who want to turn recurring work into a team of AI agents. This is Leah’s journey at Harborline Property Management, from describing her company to managing the agents she deploys.
 
-Leah starts a company discovery call.
+## 0:12–0:38 · Company onboarding · business and team
 
-**Narrator**
+On the Business card, let the interviewer finish the opening prompt and let Leah describe Harborline. Keep the exchange about the team and setup owner.
 
-Leah manages operations for twelve buildings. She calls Oriant to walk it through a Friday at her desk.
+**0:12 · Oriant**
 
-## 0:16–0:46 · Company onboarding · learn Leah’s Friday
+Hi, I’m Oriant. Tell us briefly about your business.
 
-Play the captured GPT Live voices. Show the company notes as Leah explains the current workflow and who approves contractor communication.
+**0:15 · Leah**
 
-**Oriant**
+I’m Leah, from Harborline Property Management. We manage twelve commercial buildings for their owners, from maintenance to contractor coordination.
 
-Hi, I’m Oriant. Could you walk me through one job your team recently handled manually?
+**0:26 · Oriant**
 
-**Leah**
+Are you setting this up on your own or with a team?
 
-I’m Leah with Harborline Property Management. Last Friday I opened a contractor bill in our accounts inbox, found the signed work ticket in Drive, then searched my email for who approved the extra work.
+**0:29 · Leah**
 
-**Leah**
+I’m setting this up with our property and finance teams. I run operations and I’ll own the first workflow.
 
-After all that, I still had to ask accounting what we’d already paid. I want the records together when I sit down. I decide what to query with the contractor. Finance releases the money.
+## 0:38–1:24 · Choose what to automate
 
-## 0:46–0:55 · Company report and workforce plan
+Let the questions establish the scope and specific automation in order. The Workflow card shows how accounts staff gather their records. Listen for the separate responsibilities Leah and Finance retain.
 
-Leah completes her written brief, approves the report, and opens the proposed workforce. Show Invoice Intake and the custom Contractor Invoice Reviewer.
+**0:38 · Oriant**
 
-**Narrator**
+Would you like to start with one task, focus on one business area, or look across the whole business?
 
-Leah approves the company report. Oriant proposes two agents. Invoice Intake collects the paperwork. The Contractor Invoice Reviewer needs her judgment.
+**0:43 · Leah**
 
-## 0:55–1:01 · Agent onboarding · design the reviewer
+I’d like to start with one task in finance.
 
-Open the custom agent and start its own GPT Live interview. The six questions establish objective, trigger, records, evidence rules, escalation, and success.
+**0:47 · Oriant**
 
-**Narrator**
+Got it. Which specific task would you like Oriant to help automate?
 
-In this second GPT Live call, Leah teaches the reviewer what counts as billing for the same work twice.
+**0:51 · Leah**
 
-## 1:01–1:30 · Teach the evidence rule
+I want Oriant to collect the records for contractor invoices before the Friday payment run, and prepare any discrepancies for me to review.
 
-Show the spoken rules becoming saved design details and the distinction between two visits and a repeated charge.
+**1:01 · Oriant**
 
-**Oriant**
+I’ve saved that. Which tools do you use in this workflow?
 
-A contractor sends two invoices for the same amount at the same building. Would you hold the second one?
+**1:05 · Leah**
 
-**Leah**
+We open the invoice in our Gmail accounts inbox, find the signed ticket in Google Drive, find the emailed approval, and check the finance payment ledger.
+
+**1:17 · Oriant**
+
+And who handles each part of this work?
+
+**1:19 · Leah**
+
+I approve any query to a contractor. Only Finance can release a payment.
+
+## 1:24–1:34 · Review and approve the company report
+
+Show the captured approval boundary, report and action that sends the reviewed brief to Planner.
+
+**1:24 · Narrator**
+
+The company report brings together Harborline’s workflow, the records it uses, and the decisions Leah keeps. Leah reviews it and approves sending it to Planner.
+
+## 1:34–1:47 · Plan the workforce and open the custom agent
+
+In the workforce plan select Contractor Invoice Reviewer. Invoice Intake is already ready to build. Open Design agent and start its separate interview.
+
+**1:34 · Narrator**
+
+Planner proposes Invoice Intake to collect the paperwork and a Contractor Invoice Reviewer to check it. Leah opens the custom reviewer. It needs her instructions for deciding when a charge deserves a second look.
+
+## 1:47–2:12 · Customize the Contractor Invoice Reviewer by voice
+
+Keep the live questions and Leah’s answers audible. The knowledge panel saves the reviewer’s objective, trigger, inputs, risk rules, escalation and success criteria during the six-turn interview.
+
+**1:47 · Oriant**
+
+Now, a contractor sends two invoices for the same amount at the same building. Would you hold the second one?
+
+**1:53 · Leah**
 
 They might have made two visits. Look at the signed work ticket and the actual charge. If it’s the same crane lift on the same ticket and we’ve already paid for it, hold the bill and show me both lines.
 
-**Oriant**
+**2:06 · Oriant**
 
 And if you can’t find the ticket?
 
-**Leah**
+**2:08 · Leah**
 
-If the ticket is missing, ask the site manager for it. I wouldn’t challenge a contractor on a hunch.
+If the ticket is missing, ask the site manager for it.
 
-## 1:30–1:37 · Approve the design, approve the plan, build
+## 2:12–2:23 · Check the agent design and approve its rules
 
-Show the owner-reviewed missing-ticket route and authority rules. Approve the custom agent, approve the whole plan, and build the invoice reviewer.
+Review the agent’s design report and missing-ticket owner, confirm its operating rules, and approve the design.
 
-**Narrator**
+**2:12 · Narrator**
 
-Leah approves those instructions and her workforce plan, then builds the reviewer. Now, back to Friday’s invoice.
+The reviewer’s own design call turns Leah’s answers into instructions. She checks the saved evidence rule, confirms who should find a missing ticket, and approves the agent design.
 
-## 1:37–1:50 · Follow signed ticket 771
+## 2:23–2:37 · Approve the plan and connect the accounts inbox
 
-Run the review. Compare INV-2048 with the paid INV-1987. Open the actual prior invoice and highlight the matching signed ticket and crane lift.
+Approve the whole plan. Open Gmail in Tools and connections, connect Harborline’s workspace account, and continue when both required connections show ready.
 
-**Narrator**
+**2:23 · Narrator**
 
-The forty-eight-hundred-dollar job total is correct. Look at ticket seven seventy-one. That crane lift was paid last Tuesday under a different invoice number. Today’s bill asks for the full amount again.
+With both agents configured, Leah approves the workforce. Tools and connections shows which records each agent can use. Google Drive holds the signed tickets and ledger export. Leah connects the accounts inbox so new contractor bills can reach Invoice Intake.
 
-## 1:50–1:59 · Approve the correction request
+## 2:37–2:49 · Build the two agents and inspect their packages
 
-Leah approves the request for a $3,600 revised balance. Leave the invoice hold and $0 released visible.
+Select Build agents. Show two finished packages and open See what was built for the reviewer.
 
-**Narrator**
+**2:37 · Narrator**
 
-Leah checks the two lines and approves a request for a revised thirty-six-hundred-dollar invoice. The bill stays on hold. Finance has released zero.
+In Agent Factory, Leah builds both agents from the approved plan. Each card shows which build steps finished. She opens the reviewer’s package to inspect what was built before taking the team into the sandbox.
+
+## 2:49–3:04 · Run the sandbox suite
+
+Run the whole sandbox suite. Show five passing scenarios, fifteen passing stress cases, and coverage for each agent.
+
+**2:49 · Narrator**
+
+In the sandbox, Leah runs the whole suite. All five scenarios pass, including a missing ticket, a separate contractor visit, and a previously credited payment. The stress sweep also clears all fifteen checks. Both agents have coverage.
+
+## 3:04–3:20 · Run the paid crane lift test and inspect the evidence
+
+Run Previously paid crane lift on its own. Follow the steps to the hold on INV-2048 and the human checkpoint for the contractor query.
+
+**3:04 · Narrator**
+
+Leah runs the previously paid crane lift test on its own. Calder House was billed forty-eight hundred dollars. The timeline shows a twelve-hundred-dollar lift on ticket seven seventy-one that Finance already paid. The reviewer holds the bill and leaves its contractor message waiting for Leah.
+
+## 3:20–3:33 · Review the gates and authorize deployment
+
+Review the three activation checks. Enter Leah’s name and select Go live. Hold the result showing both agents running.
+
+**3:20 · Narrator**
+
+Leah checks all three deployment gates. Both agents are built, the tests have passed and the tools are connected. She signs her name and chooses Go live. The receipt shows two agents switched on, each with a scheduled workflow.
+
+## 3:33–3:47 · Open the operating workspace
+
+Open Workspace and Recent runs. Establish the original counts and the review waiting on a person.
+
+**3:33 · Narrator**
+
+Deployment opens the operating workspace. Two workflows are active. The activity feed already shows the intake agent gathering records and the reviewer checking invoices. Two runs finished, and one is waiting for Leah’s approval.
+
+## 3:47–3:59 · Manage the deployed agents
+
+In Agents, pause Invoice Intake, show the paused state, resume it, and show its restored status.
+
+**3:47 · Narrator**
+
+Now Leah manages that deployed workforce. She opens the agent roster, inspects Invoice Intake, and pauses it. The status changes to paused. When she resumes it, the agent can accept work again.
+
+## 3:59–4:12 · Review the proposed action and approve it
+
+Open the native approval queue, inspect the reviewer’s proposed Gmail correction request, and select Approve as proposed.
+
+**3:59 · Narrator**
+
+The reviewer has asked Leah to authorize a correction request. She opens it from her approvals queue and checks the proposed message against the evidence. Approve as proposed authorizes the request to the contractor. Finance still controls the money.
+
+## 4:12–4:23 · Read the activity history after approval
+
+Read the decision receipt and completed event history. Return to Recent runs and hold all three completed rows on screen.
+
+**4:12 · Narrator**
+
+The decision receipt records Leah’s approval and the resumed run. Back in Recent runs, all three jobs are complete. The reviewer finished the correction request after Leah made her decision.
+
+## 4:23–4:34 · Check the workforce statistics
+
+End on the native operating dashboard with two active workflows and zero approvals needing a decision.
+
+**4:23 · Narrator**
+
+The workspace now shows two active workflows and zero approvals needing a decision. Leah can return here to see upcoming runs, check for work at risk, and manage the agents she designed.

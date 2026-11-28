@@ -1,0 +1,403 @@
+1
+00:00:00,080 --> 00:00:04,887
+Oriant is built for business owners
+who want to turn recurring work into a
+
+2
+00:00:04,887 --> 00:00:06,260
+team of AI agents.
+
+3
+00:00:06,260 --> 00:00:09,007
+This is Leah’s journey at
+Harborline Property Management,
+
+4
+00:00:09,007 --> 00:00:12,440
+from describing her company to
+managing the agents she deploys.
+
+5
+00:00:12,600 --> 00:00:13,613
+Oriant · Hi, I’m Oriant.
+
+6
+00:00:13,613 --> 00:00:15,640
+Tell us briefly about your business.
+
+7
+00:00:15,800 --> 00:00:19,185
+Leah · I’m Leah, from
+Harborline Property Management.
+
+8
+00:00:19,185 --> 00:00:23,699
+We manage twelve commercial
+buildings for their owners,
+
+9
+00:00:23,699 --> 00:00:26,520
+from maintenance to
+contractor coordination.
+
+10
+00:00:26,680 --> 00:00:29,520
+Oriant · Are you setting this
+up on your own or with a team?
+
+11
+00:00:29,680 --> 00:00:34,059
+Leah · I’m setting this up with
+our property and finance teams.
+
+12
+00:00:34,059 --> 00:00:38,000
+I run operations and I’ll
+own the first workflow.
+
+13
+00:00:38,160 --> 00:00:42,046
+Oriant · Would you like to start with
+one task, focus on one business area,
+
+14
+00:00:42,046 --> 00:00:43,840
+or look across the whole business?
+
+15
+00:00:44,000 --> 00:00:47,200
+Leah · I’d like to start
+with one task in finance.
+
+16
+00:00:47,360 --> 00:00:51,080
+Oriant · Got it. Which specific task
+would you like Oriant to help automate?
+
+17
+00:00:51,240 --> 00:00:56,750
+Leah · I want Oriant to collect the
+records for contractor invoices before the
+
+18
+00:00:56,750 --> 00:01:01,800
+Friday payment run, and prepare
+any discrepancies for me to review.
+
+19
+00:01:01,960 --> 00:01:02,920
+Oriant · I’ve saved that.
+
+20
+00:01:02,920 --> 00:01:05,480
+Which tools do you use in this workflow?
+
+21
+00:01:05,640 --> 00:01:09,572
+Leah · We open the invoice
+in our Gmail accounts inbox,
+
+22
+00:01:09,572 --> 00:01:14,378
+find the signed ticket in Google
+Drive, find the emailed approval,
+
+23
+00:01:14,378 --> 00:01:17,000
+and check the finance payment ledger.
+
+24
+00:01:17,160 --> 00:01:19,520
+Oriant · And who handles
+each part of this work?
+
+25
+00:01:19,680 --> 00:01:22,458
+Leah · I approve any query to a contractor.
+
+26
+00:01:22,458 --> 00:01:24,840
+Only Finance can release a payment.
+
+27
+00:01:25,000 --> 00:01:27,621
+The company report brings
+together Harborline’s workflow,
+
+28
+00:01:27,621 --> 00:01:30,990
+the records it uses, and
+the decisions Leah keeps.
+
+29
+00:01:30,990 --> 00:01:34,360
+Leah reviews it and approves
+sending it to Planner.
+
+30
+00:01:34,520 --> 00:01:38,558
+Planner proposes Invoice Intake to
+collect the paperwork and a Contractor
+
+31
+00:01:38,558 --> 00:01:40,393
+Invoice Reviewer to check it.
+
+32
+00:01:40,393 --> 00:01:42,228
+Leah opens the custom reviewer.
+
+33
+00:01:42,228 --> 00:01:47,000
+It needs her instructions for deciding
+when a charge deserves a second look.
+
+34
+00:01:47,160 --> 00:01:51,346
+Oriant · Now, a contractor sends two
+invoices for the same amount at the same
+
+35
+00:01:51,346 --> 00:01:53,600
+building. Would you hold the second one?
+
+36
+00:01:53,760 --> 00:01:55,686
+Leah · They might have made two visits.
+
+37
+00:01:55,686 --> 00:01:58,896
+Look at the signed work
+ticket and the actual charge.
+
+38
+00:01:58,896 --> 00:02:03,711
+If it’s the same crane lift on the
+same ticket and we’ve already paid for
+
+39
+00:02:03,711 --> 00:02:06,600
+it, hold the bill and show me both lines.
+
+40
+00:02:06,760 --> 00:02:08,800
+Oriant · And if you can’t find the ticket?
+
+41
+00:02:08,960 --> 00:02:12,720
+Leah · If the ticket is missing,
+ask the site manager for it.
+
+42
+00:02:12,880 --> 00:02:16,537
+The reviewer’s own design call turns
+Leah’s answers into instructions.
+
+43
+00:02:16,537 --> 00:02:20,926
+She checks the saved evidence rule,
+confirms who should find a missing
+
+44
+00:02:20,926 --> 00:02:23,120
+ticket, and approves the agent design.
+
+45
+00:02:23,280 --> 00:02:26,160
+With both agents configured,
+Leah approves the workforce.
+
+46
+00:02:26,160 --> 00:02:29,760
+Tools and connections shows
+which records each agent can use.
+
+47
+00:02:29,760 --> 00:02:33,000
+Google Drive holds the signed
+tickets and ledger export.
+
+48
+00:02:33,000 --> 00:02:37,320
+Leah connects the accounts inbox so
+new contractor bills can reach Invoice
+
+49
+00:02:37,320 --> 00:02:37,680
+Intake.
+
+50
+00:02:37,840 --> 00:02:41,486
+In Agent Factory, Leah builds both
+agents from the approved plan.
+
+51
+00:02:41,486 --> 00:02:43,806
+Each card shows which build steps finished.
+
+52
+00:02:43,806 --> 00:02:48,114
+She opens the reviewer’s package to
+inspect what was built before taking the
+
+53
+00:02:48,114 --> 00:02:49,440
+team into the sandbox.
+
+54
+00:02:49,600 --> 00:02:52,791
+In the sandbox, Leah runs the whole suite.
+
+55
+00:02:52,791 --> 00:02:55,983
+All five scenarios pass,
+including a missing ticket,
+
+56
+00:02:55,983 --> 00:02:59,573
+a separate contractor visit, and
+a previously credited payment.
+
+57
+00:02:59,573 --> 00:03:02,764
+The stress sweep also
+clears all fifteen checks.
+
+58
+00:03:02,764 --> 00:03:04,360
+Both agents have coverage.
+
+59
+00:03:04,520 --> 00:03:08,616
+Leah runs the previously paid
+crane lift test on its own.
+
+60
+00:03:08,616 --> 00:03:10,478
+Calder House was billed $4,800.
+
+61
+00:03:10,478 --> 00:03:15,319
+The timeline shows a $1,200 lift on
+ticket 771 that Finance already paid.
+
+62
+00:03:15,319 --> 00:03:19,788
+The reviewer holds the bill and leaves
+its contractor message waiting for
+
+63
+00:03:19,788 --> 00:03:20,160
+Leah.
+
+64
+00:03:20,320 --> 00:03:22,265
+Leah checks all three deployment gates.
+
+65
+00:03:22,265 --> 00:03:26,478
+Both agents are built, the tests have
+passed and the tools are connected.
+
+66
+00:03:26,478 --> 00:03:29,071
+She signs her name and chooses Go live.
+
+67
+00:03:29,071 --> 00:03:32,960
+The receipt shows two agents switched
+on, each with a scheduled workflow.
+
+68
+00:03:33,120 --> 00:03:35,185
+Deployment opens the operating workspace.
+
+69
+00:03:35,185 --> 00:03:36,836
+Two workflows are active.
+
+70
+00:03:36,836 --> 00:03:41,792
+The activity feed already shows the
+intake agent gathering records and the
+
+71
+00:03:41,792 --> 00:03:43,031
+reviewer checking invoices.
+
+72
+00:03:43,031 --> 00:03:47,160
+Two runs finished, and one is
+waiting for Leah’s approval.
+
+73
+00:03:47,320 --> 00:03:49,510
+Now Leah manages that deployed workforce.
+
+74
+00:03:49,510 --> 00:03:52,430
+She opens the agent roster,
+inspects Invoice Intake,
+
+75
+00:03:52,430 --> 00:03:55,350
+and pauses it. The
+status changes to paused.
+
+76
+00:03:55,350 --> 00:03:59,000
+When she resumes it, the
+agent can accept work again.
+
+77
+00:03:59,160 --> 00:04:02,627
+The reviewer has asked Leah to
+authorize a correction request.
+
+78
+00:04:02,627 --> 00:04:06,787
+She opens it from her approvals
+queue and checks the proposed message
+
+79
+00:04:06,787 --> 00:04:07,827
+against the evidence.
+
+80
+00:04:07,827 --> 00:04:10,947
+Approve as proposed authorizes
+the request to the contractor.
+
+81
+00:04:10,947 --> 00:04:12,680
+Finance still controls the money.
+
+82
+00:04:12,840 --> 00:04:16,520
+The decision receipt records Leah’s
+approval and the resumed run.
+
+83
+00:04:16,520 --> 00:04:19,832
+Back in Recent runs, all
+three jobs are complete.
+
+84
+00:04:19,832 --> 00:04:23,880
+The reviewer finished the correction
+request after Leah made her decision.
+
+85
+00:04:24,040 --> 00:04:27,955
+The workspace now shows two active
+workflows and zero approvals needing a
+
+86
+00:04:27,955 --> 00:04:30,891
+decision. Leah can return
+here to see upcoming runs,
+
+87
+00:04:30,891 --> 00:04:34,480
+check for work at risk, and
+manage the agents she designed.
