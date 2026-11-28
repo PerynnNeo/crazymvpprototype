@@ -198,16 +198,16 @@ export default function Onboarding() {
     ),
   ];
 
+  const advanceReady = ob.step === 1 && panelReady[snapshotPanel] && snapshotPanel < panelReady.length - 1;
   useEffect(() => {
-    if (ob.step !== 1) return;
-    if (!panelReady[snapshotPanel] || snapshotPanel >= panelReady.length - 1) return;
+    if (!advanceReady) return;
     if (autoAdvanceRef.current === snapshotPanel) return;
     const timer = setTimeout(() => {
       autoAdvanceRef.current = snapshotPanel;
-      setSnapshotPanel((current) => (current === snapshotPanel ? Math.min(current + 1, panelReady.length - 1) : current));
+      setSnapshotPanel((current) => (current === snapshotPanel ? current + 1 : current));
     }, 450);
     return () => clearTimeout(timer);
-  }, [ob.step, panelReady, snapshotPanel]);
+  }, [advanceReady, snapshotPanel]);
 
   return (
     <div style={sx({ minHeight: "100vh", background: "linear-gradient(180deg, var(--paper) 0%, var(--paper2) 100%)", animation: "fadeUp .45s ease both" })}>
