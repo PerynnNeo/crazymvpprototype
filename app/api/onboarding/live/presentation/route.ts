@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       }
     }
     await reservePresentationCall(request);
-    const answer = await exchangeLiveOffer(sdp, discoveryLiveConfiguration(draft));
+    const answer = await exchangeLiveOffer(sdp, discoveryLiveConfiguration(draft, "presentation"));
     return NextResponse.json({ sdp: answer, callToken: crypto.randomUUID() }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const known = error instanceof LiveDraftError;

@@ -87,11 +87,18 @@ function validateAgentPlanResponse(
 }
 
 function dedupeAgentKeys(proposals: AgentProposal[]): AgentProposal[] {
-  const seen = new Map<string, number>();
-  return proposals.map((p) => {
-    const count = seen.get(p.agentKey) ?? 0;
-    seen.set(p.agentKey, count + 1);
-    return count === 0 ? p : { ...p, agentKey: `${p.agentKey}_${count + 1}` };
+  const reserved = new Set(proposals.map(proposal => proposal.agentKey));
+  const used = new Set<string>();
+  return proposals.map(proposal => {
+    let key = proposal.agentKey;
+    if (used.has(key)) {
+      let suffix = 2;
+      do {
+        key = `${proposal.agentKey}_${suffix++}`;
+      } while (reserved.has(key) || used.has(key));
+    }
+    used.add(key);
+    return key === proposal.agentKey ? proposal : { ...proposal, agentKey: key };
   });
 }
 
@@ -104,49 +111,59 @@ function slugify(text: string): string {
   );
 }
 
-/**
- * Deterministic fallback used whenever aiandJson runs in fixture mode
- * (AI& unconfigured, or the live call failed). For each report use case,
- * scores every template by category-keyword overlap with the use case's
- * name/trigger text plus how many of the template's required_tools are in
- * the canonical tool list; best score >= 1 wins as a preset match, else the
- * use case becomes a custom agent stub.
- */
+function words(text: string): string[] {
+  return (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(word =>
+    word.length > 3 ? word.replace(/(?<!s)s$/, "") : word);
+}
+
+function taskHasTerm(task: Set<string>, term: string): boolean {
+  if (task.has(term)) return true;
+  // Catalog roles such as "screener" and "scheduler" appear as verbs in a brief.
+  return term.length > 4 && term.endsWith("er") &&
+    (task.has(term.slice(0, -2)) || task.has(term.slice(0, -1)));
+}
+
+/** Choose a preset only when the owner describes its task and names the tools it needs. */
+function matchTemplate(work: string, tools: Set<string>, templates: AgentTemplate[]) {
+  const task = new Set(words(work));
+  const matches = templates.filter(template => {
+    const name = words(template.name).filter(word => !["a", "an", "the", "agent", "assistant"].includes(word));
+    return name.length > 0 && name.every(word => taskHasTerm(task, word)) &&
+      (name.length > 1 || work.toLowerCase().includes(template.name.toLowerCase())) &&
+      (template.required_tools ?? []).every(tool => tools.has(tool.toLowerCase()));
+  });
+  return matches.length === 1 ? matches[0] : null;
+}
+
 function buildFixtureProposals(
   report: CompanyReport,
   toolIds: string[],
   templates: AgentTemplate[]
 ): AgentProposal[] {
-  const toolSet = new Set(toolIds);
-  const useCases = report.useCases.length > 0 ? report.useCases : [{ name: "General automation", trigger: "", freq: "", risk: "Low" as const }];
+  const statedTools = [...new Set(toolIds.map(tool => tool.trim()).filter(Boolean))];
+  const toolSet = new Set(statedTools.map(tool => tool.toLowerCase()));
+  const namedCases = report.useCases.filter(useCase => useCase.name.trim());
+  const processes = report.processes.filter(process => process.name.trim());
+  const work: Array<{ name: string; trigger: string }> = namedCases.length ? namedCases : processes;
+  if (!work.length) {
+    const workflow = report.facts.find(fact => fact.k.toLowerCase() === "workflow")?.v.trim();
+    work.push({ name: workflow || "Workflow to clarify", trigger: "" });
+  }
+  const approval = report.constraints.map(rule => rule.trim()).filter(Boolean).join(" ");
 
-  return useCases.map((useCase) => {
-    const haystack = `${useCase.name} ${useCase.trigger}`.toLowerCase();
-    let best: { template: AgentTemplate; score: number } | null = null;
-
-    for (const template of templates) {
-      const categoryMatch = haystack.includes(template.category.toLowerCase()) ? 2 : 0;
-      const toolOverlap = (template.required_tools ?? []).filter((t) => toolSet.has(t)).length;
-      const score = categoryMatch + toolOverlap;
-      if (!best || score > best.score) best = { template, score };
-    }
-
-    if (best && best.score >= 1) {
-      return {
-        templateKeyOrNull: best.template.key,
-        agentKey: slugify(useCase.name),
-        name: useCase.name,
-        reasoning: `Matched to template "${best.template.key}" (category "${best.template.category}", ${best.score} points of category/tool overlap).`,
-        requiredTools: best.template.required_tools ?? [],
-      };
-    }
-
+  return work.map(({ name, trigger }) => {
+    const template = matchTemplate(name, toolSet, templates);
+    const reasoning = [
+      template ? `The ${template.name} template supports this task.` : "This workflow needs a custom design based on your team's steps.",
+      trigger && trigger.toLowerCase() !== "to confirm" ? `Your team described the trigger as “${trigger}”.` : "",
+      approval ? `Your team keeps this decision with a person. ${approval}` : "",
+    ].filter(Boolean).join(" ");
     return {
-      templateKeyOrNull: null,
-      agentKey: slugify(useCase.name),
-      name: useCase.name,
-      reasoning: "No preset template scored a confident match — proposed as a custom agent pending a design call.",
-      requiredTools: [],
+      templateKeyOrNull: template?.key ?? null,
+      agentKey: slugify(name),
+      name,
+      reasoning,
+      requiredTools: template?.required_tools ?? statedTools,
     };
   });
 }

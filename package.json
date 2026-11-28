@@ -10,7 +10,7 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "verify": "node scripts/verify.mjs",
-    "verify:discovery": "node scripts/verify-live-draft.mjs && node scripts/verify-live-draft-tools.mjs",
+    "verify:discovery": "node scripts/verify-live-draft.mjs && node scripts/verify-live-draft-tools.mjs && node scripts/verify-open-discovery-plan.mjs",
     "verify:design-live": "node scripts/verify-live-design-server.mjs && node scripts/verify-live-design-tools.mjs",
     "verify:rehearsal": "node scripts/verify-brightpath-rehearsal.mjs && node scripts/verify-bakehouse.mjs && node scripts/verify-harborline-onboarding.mjs && node scripts/verify-harborline-invoices.mjs && node scripts/verify-harborline-runtime.mjs",
     "verify:m0": "node scripts/verify.mjs m0",

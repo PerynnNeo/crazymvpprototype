@@ -4,10 +4,10 @@ import { build } from "esbuild";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const {outputFiles} = await build({ stdin: {resolveDir: root, contents:
-  'export * from "./lib/demo/harborline"; export * from "./lib/demo/brightpath-client";' },
+  'export * from "./lib/demo/harborline"; export * from "./lib/demo/brightpath-client"; export { nextCompanyTurn } from "./lib/live-discovery";' },
   bundle: true, write: false, format: "esm", platform: "node" });
 const {startBrightPathRehearsal, endBrightPathRehearsal, rehearsalFetch, rehearsalHref, HARBORLINE_AGENT_KEY,
-  HARBORLINE_COMPANY, HARBORLINE_COMPANY_RULE, suggestMissingTicketAction} =
+  HARBORLINE_BRIEF, HARBORLINE_COMPANY_RULE, nextCompanyTurn, suggestMissingTicketAction} =
   await import("data:text/javascript;base64," + Buffer.from(outputFiles[0].contents).toString("base64"));
 const saved = new Map();
 const storage = {getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value), removeItem: key => saved.delete(key)};
@@ -24,12 +24,44 @@ async function request(path, method = "GET", body, expected = 200) {
 startBrightPathRehearsal("harborline");
 assert.equal(rehearsalHref("/app/discovery"), "/app/onboarding?demo=harborline");
 await request("planner/context", "GET", undefined, 409);
-await request("onboarding/live/draft", "PATCH", {baseRevision: 0, changes: {
-  company_name: HARBORLINE_COMPANY, repetitive_task: "Review maintenance bills before Friday.", workflow_steps: "Find the invoice, ticket and payment.",
-  human_decisions: HARBORLINE_COMPANY_RULE,
-}});
-await request("onboarding/live/report", "POST", {action: "prepare", revision: 1});
-const {report} = await request("onboarding/live/report", "POST", {action: "approve", revision: 1});
+const draftPath = "onboarding/live/draft";
+const fieldsInOrder = [
+  "company_intro", "company_name", "organization_shape", "setup_builder", "automation_scope", "business_area",
+  "repetitive_task", "workflow_steps", "workflow_trigger", "selected_tools", "handoffs", "workflow_data_inputs",
+  "human_decisions", "proposed_work", "workflow_success",
+];
+const customIntro = "Leah manages twelve commercial buildings with our property team.";
+let discovery = (await request(draftPath)).draft;
+for (const field of fieldsInOrder) {
+  const turn = nextCompanyTurn(discovery);
+  assert.equal(turn?.field, field);
+  const answer = HARBORLINE_BRIEF[turn.field];
+  assert.ok(answer?.trim(), `Missing Harborline answer for ${field}`);
+  const before = discovery;
+  discovery = (await request(draftPath, "PATCH", {baseRevision: before.revision, changes: {[turn.field]: answer}})).draft;
+  assert.equal(discovery.revision, before.revision + 1);
+  assert.deepEqual(discovery.fields, {...before.fields, [field]: answer});
+
+  if (field === "company_intro") {
+    const sampleRevision = discovery.revision;
+    discovery = (await request(draftPath, "PATCH", {baseRevision: sampleRevision, changes: {company_intro: customIntro}})).draft;
+    const stale = await request(draftPath, "PATCH", {baseRevision: sampleRevision, changes: {company_intro: answer}}, 409);
+    assert.deepEqual(stale.draft, discovery);
+  }
+  if (field === "repetitive_task") {
+    const restored = (await request(draftPath)).draft;
+    assert.deepEqual(restored, discovery);
+    assert.equal(restored.fields.company_intro, customIntro);
+    discovery = restored;
+  }
+}
+assert.equal(nextCompanyTurn(discovery), null);
+assert.equal(discovery.fields.company_intro, customIntro);
+const revision = discovery.revision;
+const prepared = await request("onboarding/live/report", "POST", {action: "prepare", revision});
+assert.ok(prepared.report.exec.includes(customIntro));
+await request("planner/context", "GET", undefined, 409);
+const {report} = await request("onboarding/live/report", "POST", {action: "approve", revision});
 assert.equal(report.approvedBy, "Leah");
 const {agents, plan, templates} = await request("planner/context");
 assert.deepEqual(agents.map(agent => agent.agent_key), ["invoice-intake", HARBORLINE_AGENT_KEY]);
@@ -89,4 +121,4 @@ assert.equal(saved.has("oriant-harborline-v1"), false);
 assert.equal(saved.has("oriant-harborline-runtime-v1"), false);
 startBrightPathRehearsal("harborline");
 await request("planner/context", "GET", undefined, 409);
-console.log("Verified company approval, six-question agent interview, corrected escalation, workforce approval, scoped connections, native workspace navigation, reset and company isolation.");
+console.log("Verified all 15 discovery answers, resumed draft, preserved edits, company approval, six-question agent interview, corrected escalation, workforce approval, scoped connections, native workspace navigation, reset and company isolation.");

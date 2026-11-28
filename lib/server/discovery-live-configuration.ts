@@ -1,6 +1,6 @@
 import { COMPANY_OPENING, LIVE_FIELDS, nextCompanyQuestion, type LiveDraft } from "@/lib/live-discovery";
 
-export function discoveryLiveConfiguration(draft: LiveDraft) {
+export function discoveryLiveConfiguration(draft: LiveDraft, mode: "discovery" | "presentation" = "discovery") {
   const saved = Object.fromEntries(Object.entries(draft.fields).filter(([, value]) => value));
   let history = JSON.stringify(saved);
   if (Buffer.byteLength(history, "utf8") > 6500) {
@@ -18,6 +18,7 @@ export function discoveryLiveConfiguration(draft: LiveDraft) {
     model: "gpt-live-1.1", store: false,
     client: { data_channel: { allowed_client_events: [
       "session.close", "session.thinking.append", "response.item.create", "response.create",
+      ...(mode === "presentation" ? ["session.commentary.append"] : []),
     ] } },
     instructions: [
       "You are Oriant, an operations consultant conducting company onboarding. Begin by learning the business and whom it serves. Listen to the whole company introduction before turning to work the owner wants automated.",

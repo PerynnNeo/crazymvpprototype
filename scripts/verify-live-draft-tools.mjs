@@ -19,6 +19,8 @@ const { COMPANY_OPENING, WORKFLOW_FIELDS, DraftTool, emptyLiveDraft, nextCompany
 
 // Walk through a fresh call and a reconnect at every stage using the same state the tool returns.
 const intake = emptyLiveDraft();
+assert.ok(discoveryLiveConfiguration(intake, "presentation").client.data_channel.allowed_client_events.includes("session.commentary.append"));
+assert.ok(!discoveryLiveConfiguration(intake).client.data_channel.allowed_client_events.includes("session.commentary.append"));
 const opening = draft => discoveryLiveConfiguration(draft).input[0].content[0].text;
 assert.equal(COMPANY_OPENING, "Tell us briefly about your business.");
 assert.equal(nextCompanyQuestion(intake), COMPANY_OPENING);
@@ -133,7 +135,7 @@ item("focus", "focus-facts", [
   field("automation_scope", "One task"), field("business_area", "Finance"),
 ]);
 await complete("focus");
-assert.deepEqual(displayedTurn, { phase: "Focus", question: result("focus-facts").nextQuestion });
+assert.deepEqual(displayedTurn, { field: "repetitive_task", phase: "Focus", question: result("focus-facts").nextQuestion });
 begin("mixed-answer");
 item("mixed-answer", "task-and-policy", [
   field("repetitive_task", "Reviewing contractor invoices"),
@@ -141,6 +143,6 @@ item("mixed-answer", "task-and-policy", [
   field("human_decisions", "I review the discrepancies before anyone contacts the contractor."),
 ]);
 await complete("mixed-answer");
-assert.deepEqual(displayedTurn, { phase: "Workflow", question: "How do you handle that task today, from start to finish?" });
+assert.deepEqual(displayedTurn, { field: "workflow_steps", phase: "Workflow", question: "How do you handle that task today, from start to finish?" });
 assert.equal(result("task-and-policy").nextQuestion, displayedTurn.question);
 console.log("Verified company-first intake, resumed interviews, correction ordering, concurrent edits, duplicate delivery, field validation and grouped tool continuations.");

@@ -241,5 +241,10 @@ export function useLiveCall() {
     if (active.current) send(active.current, { type: "session.thinking.append", delegation_id: null, content });
   }, []);
 
-  return { start, end, toggleMute, sendContext, muted, status, error, userCaption, assistantCaption };
+  const speakPrompt = useCallback((content: string) => {
+    const call = active.current;
+    if (call && !call.closing) send(call, { type: "session.commentary.append", delegation_id: null, content });
+  }, []);
+
+  return { start, end, toggleMute, sendContext, speakPrompt, muted, status, error, userCaption, assistantCaption };
 }

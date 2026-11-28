@@ -42,7 +42,7 @@ export function emptyLiveDraft(saved?: LiveDraft): LiveDraft {
 /** Match the guided business introduction, followed by its setup, focus and workflow questions. */
 export const COMPANY_OPENING = "Tell us briefly about your business.";
 type InterviewPhase = "Business" | "Focus" | "Workflow" | "Approvals";
-const intakeQuestions: ReadonlyArray<readonly [LiveField, InterviewPhase, string]> = [
+const intakeQuestions = [
   ["company_intro", "Business", COMPANY_OPENING],
   ["company_name", "Business", "What is your company called?"],
   ["organization_shape", "Business", "Are you setting this up on your own or with a team?"],
@@ -58,14 +58,14 @@ const intakeQuestions: ReadonlyArray<readonly [LiveField, InterviewPhase, string
   ["human_decisions", "Approvals", "Which decisions must always stay with a person?"],
   ["proposed_work", "Approvals", "What should Oriant prepare for you?"],
   ["workflow_success", "Approvals", "What would a good outcome look like?"],
-];
+] as const satisfies ReadonlyArray<readonly [LiveField, InterviewPhase, string]>;
 
 export function nextCompanyTurn(draft: LiveDraft) {
   // Keep a resumed workflow interview moving even if its earlier format omitted setup fields.
   const alreadyMappingWorkflow = Boolean(draft.fields.repetitive_task && draft.fields.workflow_steps);
   const next = intakeQuestions.find(([field]) =>
     !draft.fields[field]?.trim() && !(alreadyMappingWorkflow && COMPANY_SETUP_FIELDS.some(setup => setup === field)));
-  return next ? { phase: next[1], question: next[2] } : null;
+  return next ? { field: next[0], phase: next[1], question: next[2] } : null;
 }
 
 export function nextCompanyQuestion(draft: LiveDraft): string | null {

@@ -8,7 +8,7 @@ import type { CompanyReport } from "@/lib/contracts";
 import { COMPANY_OPENING, emptyLiveDraft, LIVE_FIELDS, nextCompanyTurn, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 import { useDiscoveryCall } from "./useDiscoveryCall";
 import { useBrightPathCall } from "./useBrightPathCall";
-import { endBrightPathRehearsal, rehearsalFetch, type RehearsalCompany } from "@/lib/demo/brightpath-client";
+import { endBrightPathRehearsal, isHarborlineRehearsal, rehearsalFetch, type RehearsalCompany } from "@/lib/demo/brightpath-client";
 import { HARBORLINE_BRIEF } from "@/lib/demo/harborline";
 import styles from "./DiscoveryCall.module.css";
 
@@ -148,15 +148,19 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
   const sample = useBrightPathCall(draft, acceptDraft);
   const call = rehearsal ? sample : liveCall;
   const active = call.status !== "idle";
-  const phase = pinned ?? (active && !rehearsal ? nextCompanyTurn(draft)?.phase ?? "Brief" : automatic);
+  const harborline = company === "harborline";
+  const nextTurn = nextCompanyTurn(draft);
+  const phase = pinned ?? (harborline || (active && !rehearsal) ? nextTurn?.phase ?? "Brief" : automatic);
   const Icon = phaseIcons[phase];
   const transitioning = call.status === "connecting" || call.status === "ending";
   const approved = report?.report.status === "approved";
   const locked = Boolean(busy) || restoreFailed;
   const hasFacts = LIVE_FIELDS.some(field => Boolean(draft.fields[field]));
   const missing = REQUIRED_LIVE_FIELDS.filter(field => !draft.fields[field]?.trim());
+  const showPrepareShortcut = harborline && !nextTurn && !active && !report;
   const status = call.status === "connecting" ? "Connecting…" : call.status === "ending" ? "Ending call…" :
-    call.status === "connected" ? (call.muted ? "Microphone muted" : "In call") : approved ? "Call complete" : hasFacts ? "Ready to resume" : "Ready when you are";
+    call.status === "connected" ? (call.muted ? "Microphone muted" : "In call") : approved ? "Call complete" :
+    harborline && !nextTurn ? "Ready for review" : hasFacts ? "Ready to resume" : "Ready when you are";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -205,12 +209,16 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
     setRetry(count => count + 1);
   }
 
-  async function saveChanges() {
-    if (!edit || asyncLock.current) return;
+  async function saveChanges(pending: DraftEdit, sampleField?: LiveField) {
+    if (asyncLock.current) return;
+    if (sampleField && !isHarborlineRehearsal()) {
+      setError("Reopen the Harborline walkthrough to use Leah’s answers.");
+      return;
+    }
     const changes: DraftChanges = {};
     for (const field of LIVE_FIELDS) {
-      const typed = edit.changes[field]?.trim();
-      if (typed !== undefined && typed !== edit.fields[field]) changes[field] = typed;
+      const typed = pending.changes[field]?.trim();
+      if (typed !== undefined && typed !== pending.fields[field]) changes[field] = typed;
     }
     if (!Object.keys(changes).length) { setEdit(null); return; }
     asyncLock.current = true;
@@ -223,7 +231,12 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
       const current: LiveDraft = initBody.draft;
       acceptDraft(current);
       if (initBody.approvedRevision != null) return await restoreApprovedReport();
-      const overlapping = LIVE_FIELDS.filter(field => changes[field] !== undefined && current.fields[field] !== edit.fields[field] && changes[field] !== current.fields[field]);
+      if (sampleField && nextCompanyTurn(current)?.field !== sampleField) {
+        setPinned(null);
+        setAnnouncement("The question changed. Your latest answers are saved.");
+        return;
+      }
+      const overlapping = LIVE_FIELDS.filter(field => changes[field] !== undefined && current.fields[field] !== pending.fields[field] && changes[field] !== current.fields[field]);
       if (overlapping.length) {
         setEdit({ fields: current.fields, changes });
         throw new Error(`The call updated ${overlapping.map(field => labels[field].toLowerCase()).join(", ")}. Check your wording and save again to use your edit.`);
@@ -239,7 +252,15 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
         throw new Error(body.error || "Couldn’t save your notes.");
       }
       setEdit(null);
-      setAnnouncement("Your edits are saved.");
+      if (sampleField) {
+        const next = nextCompanyTurn(body.draft);
+        setPinned(null);
+        setDismissedCallError(call.error);
+        setAnnouncement(next ? `Sample answer saved. ${next.question}` : "Last answer saved. Your discovery brief is ready to review.");
+        liveCall.speakPrompt(next?.question ?? "Your discovery brief is ready. You can end the call and review it.");
+      } else {
+        setAnnouncement("Your edits are saved.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Couldn’t save your notes.");
     } finally {
@@ -282,14 +303,19 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
     if (!edit && LIVE_FIELDS.some(field => latest.current.fields[field])) setPinned("Brief");
   }
 
+  const prepareReportButton = <button type="button" className={styles.primary} disabled={locked || active || Boolean(edit) || missing.length > 0} onClick={() => {
+    setPinned("Brief");
+    void updateReport("prepare");
+  }}><FileText size={17} />{busy === "prepare" ? "Preparing report…" : "Prepare company report"}</button>;
+
   return <main className={styles.page}>
     <header className={styles.header}>
       <div className={styles.headerInner}>
         <Link href="/" aria-label="Oriant home" className={styles.brand}><BrandLogo size={23} /></Link>
         <span className={styles.divider} aria-hidden="true" /><h1>Discovery call</h1>
         <nav className={styles.entryLinks} aria-label="Discovery options">
-          {company ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit walkthrough <ArrowRight size={15} aria-hidden="true" /></a> : <>
-            <a className={styles.guided} href="/app/onboarding?demo=harborline">Try Harborline’s invoice review</a>
+          {company ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>{harborline ? "Try your own business" : "Exit walkthrough"} <ArrowRight size={15} aria-hidden="true" /></a> : <>
+            <a className={styles.guided} href="/app/onboarding?demo=harborline">Try the Harborline demo</a>
             <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
           </>}
         </nav>
@@ -304,9 +330,11 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
         </div>
         <p className={styles.kicker}>{active ? rehearsal ? `Oriant · Question ${sample.question} of ${sample.total}` : "Oriant · Live captions" : "Oriant"}</p>
         {active && call.assistantCaption ? <Caption text={call.assistantCaption} /> :
-          <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : hasFacts ? "Shall we pick up where we left off?" : COMPANY_OPENING}</p>}
+          <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : harborline ? nextTurn?.question ?? "Your discovery brief is ready to review." : hasFacts ? "Shall we pick up where we left off?" : COMPANY_OPENING}</p>}
         {active && call.userCaption && <Caption text={call.userCaption} owner />}
-        {!active && !approved && <p className={styles.helper}>{hasFacts ? "Continue the conversation or review the details you’ve captured." : "Start with what your company does and who you serve. Oriant will ask where you’d like help next."}</p>}
+        {!active && !approved && <p className={styles.helper}>{harborline && report ? "Review your company report and approve it when you’re ready to open Planner." : harborline
+          ? nextTurn ? "Speak with Oriant, type your own notes, or use Leah’s sample answer for this question." : "Review the saved answers, then prepare the company report."
+          : hasFacts ? "Continue the conversation or review the details you’ve captured." : "Start with what your company does and who you serve. Oriant will ask where you’d like help next."}</p>}
         {call.error && call.error !== dismissedCallError && !approved && <p role="alert" className={styles.error}>{call.error}</p>}
         {!approved && <div className={styles.controls} data-active={active}>
           {active && rehearsal ? <>
@@ -323,7 +351,8 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
             </button>
             <button type="button" className={styles.end} disabled={call.status === "ending"} onClick={() => void endCall()}><PhoneOff size={17} />End call</button>
           </> : <>
-            <button type="button" className={styles.primary} disabled={locked || Boolean(edit)} onClick={() => { setError(""); setDismissedCallError(""); setPinned(null); void call.start(); }}>
+            {showPrepareShortcut && prepareReportButton}
+            <button type="button" className={showPrepareShortcut ? styles.secondary : styles.primary} disabled={locked || Boolean(edit)} onClick={() => { setError(""); setDismissedCallError(""); setPinned(null); void call.start(); }}>
               <Phone size={17} />{hasFacts ? "Resume call" : rehearsal ? "Start rehearsal call" : "Call Oriant"}
             </button>
             <button type="button" className={styles.secondary} disabled={locked || Boolean(edit)} onClick={() => startEditing(company === "harborline" && phase === "Business" && !hasFacts ? "Brief" : phase)}>
@@ -331,6 +360,13 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
             </button>
           </>}
         </div>}
+        {harborline && nextTurn && !approved && !edit && <section className={styles.sampleAnswer} aria-label="Harborline sample answer">
+          <h3>{active ? nextTurn.question : "Leah’s sample answer"}</h3>
+          <p>{HARBORLINE_BRIEF[nextTurn.field]}</p>
+          <button type="button" className={styles.secondary} disabled={locked || transitioning} onClick={() => void saveChanges({
+            fields: draft.fields, changes: { [nextTurn.field]: HARBORLINE_BRIEF[nextTurn.field] },
+          }, nextTurn.field)}>Use sample answer <ChevronRight size={16} aria-hidden="true" /></button>
+        </section>}
         {!active && !approved && <p className={styles.privacy}>{rehearsal ? "Follow Sarah’s prepared conversation or type your own notes. Your rehearsal stays in this tab." : "Starting a call shares microphone audio with OpenAI. Oriant saves your discovery notes."}</p>}
       </section>
 
@@ -346,7 +382,7 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
             </div>
             <h2>{phase === "Business" && draft.fields.company_name ? draft.fields.company_name : phaseTitles[phase]}</h2>
           </>}
-          {edit ? <form className={styles.editor} onSubmit={event => { event.preventDefault(); void saveChanges(); }}>
+          {edit ? <form className={styles.editor} onSubmit={event => { event.preventDefault(); void saveChanges(edit); }}>
             {company === "harborline" && phase === "Brief" && !active && !hasFacts && !Object.keys(edit.changes).length &&
               <button type="button" className={styles.secondary} onClick={() => setEdit({ ...edit, changes: { ...HARBORLINE_BRIEF } })}>Use Leah’s brief</button>}
             {groupFields[phase].map((field, index) => <label key={field}>
@@ -381,9 +417,7 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
             {phase === "Brief" && !approved && <>
               {missing.length > 0 && <p className={styles.hint}>To prepare your report, add {missing.map(field => labels[field].toLowerCase()).join(", ")}.</p>}
               {active && <p className={styles.hint}>End the call when you’re ready to prepare the report.</p>}
-              <button type="button" className={styles.primary} disabled={locked || active || Boolean(missing.length)} onClick={() => void updateReport("prepare")}>
-                <FileText size={17} />{busy === "prepare" ? "Preparing report…" : "Prepare company report"}
-              </button>
+              {!showPrepareShortcut && prepareReportButton}
             </>}
             <div className={styles.sheetActions}>
               {!approved && <button type="button" className={styles.textButton} disabled={locked} onClick={() => startEditing(phase)}><Pencil size={14} />{phase === "Brief" ? "Edit brief" : "Edit notes"}</button>}
