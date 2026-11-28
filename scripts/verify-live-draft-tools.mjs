@@ -8,14 +8,14 @@ const bundle = await build({
   absWorkingDir: root, stdin: {
     contents: `
       export { DraftTool } from "./components/live-discovery/draftTool";
-      export { COMPANY_OPENING, WORKFLOW_FIELDS, emptyLiveDraft, nextCompanyQuestion, reportFromDiscoveryNotes } from "./lib/live-discovery";
+      export { COMPANY_OPENING, WORKFLOW_FIELDS, emptyLiveDraft, nextCompanyQuestion, nextCompanyTurn, reportFromDiscoveryNotes } from "./lib/live-discovery";
       export { discoveryLiveConfiguration } from "./lib/server/discovery-live-configuration";
     `,
     resolveDir: root,
   }, bundle: true, write: false, platform: "node", format: "esm",
 });
 const source = Buffer.from(bundle.outputFiles[0].contents).toString("base64");
-const { COMPANY_OPENING, WORKFLOW_FIELDS, DraftTool, emptyLiveDraft, nextCompanyQuestion, reportFromDiscoveryNotes, discoveryLiveConfiguration } = await import("data:text/javascript;base64," + source);
+const { COMPANY_OPENING, WORKFLOW_FIELDS, DraftTool, emptyLiveDraft, nextCompanyQuestion, nextCompanyTurn, reportFromDiscoveryNotes, discoveryLiveConfiguration } = await import("data:text/javascript;base64," + source);
 
 // Walk through a fresh call and a reconnect at every stage using the same state the tool returns.
 const intake = emptyLiveDraft();
@@ -49,8 +49,9 @@ assert.match(opening(intake), /review the company brief/);
 let saved = emptyLiveDraft();
 let writes = 0;
 const events = [];
+let displayedTurn;
 const protocol = new DraftTool(saved, {
-  send: event => events.push(event), publish() {}, warn() {},
+  send: event => events.push(event), publish(draft) { displayedTurn = nextCompanyTurn(draft); }, warn() {},
   async write(revision, id, changes) {
     if (revision !== saved.revision) return { status: 409, draft: saved };
     writes++;
@@ -122,4 +123,24 @@ assert.equal(result("bad-tool").status, "unsaved");
 assert.equal(result("bad-field").status, "unsaved");
 assert.equal(saved.fields.workflow_trigger, "Booking request");
 assert.deepEqual(events.slice(-4).map(e => e.type), ["response.item.create", "response.item.create", "response.item.create", "response.create"]);
+
+// The owner can volunteer a future drafting or approval rule while choosing a task.
+// Check the UI's next turn against the continuation returned on that same delegation.
+begin("focus");
+item("focus", "focus-facts", [
+  field("company_name", "Harborline"), field("company_intro", "We manage commercial properties."),
+  field("organization_shape", "Team"), field("setup_builder", "Leah"),
+  field("automation_scope", "One task"), field("business_area", "Finance"),
+]);
+await complete("focus");
+assert.deepEqual(displayedTurn, { phase: "Focus", question: result("focus-facts").nextQuestion });
+begin("mixed-answer");
+item("mixed-answer", "task-and-policy", [
+  field("repetitive_task", "Reviewing contractor invoices"),
+  field("proposed_work", "Prepare any discrepancies for me to review."),
+  field("human_decisions", "I review the discrepancies before anyone contacts the contractor."),
+]);
+await complete("mixed-answer");
+assert.deepEqual(displayedTurn, { phase: "Workflow", question: "How do you handle that task today, from start to finish?" });
+assert.equal(result("task-and-policy").nextQuestion, displayedTurn.question);
 console.log("Verified company-first intake, resumed interviews, correction ordering, concurrent edits, duplicate delivery, field validation and grouped tool continuations.");
