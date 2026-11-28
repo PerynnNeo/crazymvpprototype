@@ -206,7 +206,7 @@ export default function ScenarioMain({
       {isStress ? (
         <StressPanel stress={stress} hasVerdict={hasVerdict} />
       ) : (
-        <section aria-label="Run stages and events" style={{ display: "grid", gap: 14 }}>
+        <section aria-label="Run stages and events" className={styles.runEvents}>
           <StageRail states={railStates} caption={railCaption} />
           <EventTimeline
             events={outcome.kind === "run" ? outcome.run.events : []}

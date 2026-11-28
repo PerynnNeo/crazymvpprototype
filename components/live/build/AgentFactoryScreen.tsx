@@ -518,7 +518,7 @@ export default function AgentFactoryScreen() {
               </span>
             ) : view.mode === "fixture" ? (
               <span className="oa-tag oa-tag--teal">
-                Sample tools — nothing these agents do leaves this workspace
+                Practice mode · actions stay in this workspace
               </span>
             ) : (
               /* An unrecognised word must not be read as the safe one, so this
@@ -540,6 +540,9 @@ export default function AgentFactoryScreen() {
 
         <div className={styles.headActions}>
           <div className={ui.headerActions}>
+            {view?.ready && <Link href="/app/sandbox" className="oa-btn oa-btn--soft">
+              Open Sandbox <ArrowRight size={14} aria-hidden />
+            </Link>}
             <button
               type="button"
               className="oa-btn oa-btn--primary"

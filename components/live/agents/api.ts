@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/agents/api.ts — the only place a roster response is allowed to
  * become a fact (ROLE_C_PLAN M6).
@@ -576,7 +577,7 @@ function bestMessage(body: unknown, response: Response): string {
 export async function fetchRoster(signal?: AbortSignal): Promise<RosterView> {
   let response: Response;
   try {
-    response = await fetch("/api/runtime/agents", {
+    response = await runtimeFetch("/api/runtime/agents", {
       signal,
       // The runtime stores are the truth and they change under us; a cached
       // roster is one that still shows an agent as active after it was paused.
@@ -698,7 +699,7 @@ export async function submitTransition(
 ): Promise<TransitionResult> {
   let response: Response;
   try {
-    response = await fetch("/api/runtime/agents", {
+    response = await runtimeFetch("/api/runtime/agents", {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },

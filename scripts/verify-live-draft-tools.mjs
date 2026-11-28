@@ -6,12 +6,46 @@ import { build } from "esbuild";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const bundle = await build({
   absWorkingDir: root, stdin: {
-    contents: 'export { DraftTool } from "./components/live-discovery/draftTool"; export { emptyLiveDraft } from "./lib/live-discovery";',
+    contents: `
+      export { DraftTool } from "./components/live-discovery/draftTool";
+      export { COMPANY_OPENING, WORKFLOW_FIELDS, emptyLiveDraft, nextCompanyQuestion, reportFromDiscoveryNotes } from "./lib/live-discovery";
+      export { discoveryLiveConfiguration } from "./lib/server/discovery-live-configuration";
+    `,
     resolveDir: root,
   }, bundle: true, write: false, platform: "node", format: "esm",
 });
 const source = Buffer.from(bundle.outputFiles[0].contents).toString("base64");
-const { DraftTool, emptyLiveDraft } = await import("data:text/javascript;base64," + source);
+const { COMPANY_OPENING, WORKFLOW_FIELDS, DraftTool, emptyLiveDraft, nextCompanyQuestion, reportFromDiscoveryNotes, discoveryLiveConfiguration } = await import("data:text/javascript;base64," + source);
+
+// Walk through a fresh call and a reconnect at every stage using the same state the tool returns.
+const intake = emptyLiveDraft();
+const opening = draft => discoveryLiveConfiguration(draft).input[0].content[0].text;
+assert.equal(COMPANY_OPENING, "Tell us briefly about your business.");
+assert.equal(nextCompanyQuestion(intake), COMPANY_OPENING);
+assert.ok(opening(intake).includes('"' + COMPANY_OPENING + '"'));
+for (const [answers, next] of [
+  [{ company_name: "Harborline", company_intro: "We manage commercial buildings." }, /on your own or with a team/],
+  [{ organization_shape: "A team" }, /Who will build/],
+  [{ setup_builder: "Leah" }, /one task, focus on one business area/],
+  [{ automation_scope: "One task" }, /Which part of the business/],
+  [{ business_area: "Finance" }, /Which specific task/],
+  [{ repetitive_task: "Checking contractor invoices" }, /How do you handle that task today/],
+  [{ workflow_steps: "Check the work order, then route the invoice to finance." }, /What usually starts/],
+]) {
+  Object.assign(intake.fields, answers);
+  assert.match(nextCompanyQuestion(intake), next);
+  assert.match(opening(intake), next);
+}
+assert.ok(reportFromDiscoveryNotes(intake).facts.some(({ k, v }) => k === "Focus area" && v === "Finance"));
+const earlierFields = Object.fromEntries(WORKFLOW_FIELDS.map(field => [field, intake.fields[field]]));
+const resumed = emptyLiveDraft({ revision: 8, fields: earlierFields });
+assert.equal(resumed.revision, 8);
+assert.equal(resumed.fields.business_area, "");
+assert.match(opening(resumed), /What usually starts this work/);
+for (const key of Object.keys(intake.fields)) intake.fields[key] ||= "Already supplied";
+assert.equal(nextCompanyQuestion(intake), null);
+assert.match(opening(intake), /review the company brief/);
+
 let saved = emptyLiveDraft();
 let writes = 0;
 const events = [];
@@ -52,6 +86,7 @@ assert.equal(saved.fields.handoffs, "Coordinator sends");
 assert.equal(writes, 2);
 const result = id => JSON.parse(events.find(e => e.item?.call_id === id).item.output);
 assert.deepEqual(result("call_old").conflicts, ["human_decisions"]);
+assert.equal(result("call_old").nextQuestion, COMPANY_OPENING);
 
 // The earlier call can instead commit first while the correction is in flight.
 begin("first");
@@ -87,4 +122,4 @@ assert.equal(result("bad-tool").status, "unsaved");
 assert.equal(result("bad-field").status, "unsaved");
 assert.equal(saved.fields.workflow_trigger, "Booking request");
 assert.deepEqual(events.slice(-4).map(e => e.type), ["response.item.create", "response.item.create", "response.item.create", "response.create"]);
-console.log("Verified correction ordering, concurrent edits, duplicate delivery, field validation and grouped tool continuations.");
+console.log("Verified company-first intake, resumed interviews, correction ordering, concurrent edits, duplicate delivery, field validation and grouped tool continuations.");

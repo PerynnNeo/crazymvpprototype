@@ -58,7 +58,7 @@
  * rendered before there is anything to group.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import {
   AlertTriangle,
   Cable,

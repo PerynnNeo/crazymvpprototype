@@ -1,5 +1,5 @@
-import InvoiceDesk from "@/components/harborline/InvoiceDesk";
+import { redirect } from "next/navigation";
 
 export default function HarborlineInvoicesPage() {
-  return <InvoiceDesk />;
+  redirect("/app/workspace?live=1&demo=harborline");
 }

@@ -37,6 +37,7 @@ export const USERS: UserDef[] = [
   { id: "user_marcus_tan", name: "Marcus Tan", initials: "MT", role: "Field Operations lead" },
   { id: "user_dana_lim", name: "Dana Lim", initials: "DL", role: "Marketing coordinator" },
   { id: "user_wei_ling_goh", name: "Wei Ling Goh", initials: "WG", role: "Finance lead" },
+  { id: "user_harborline_leah", name: "Leah", initials: "L", role: "Property operations manager" },
 ];
 
 const BY_ID = new Map(USERS.map((u) => [u.id, u]));

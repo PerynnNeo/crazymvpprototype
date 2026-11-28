@@ -78,7 +78,7 @@ import type { SandboxDeps } from "@/lib/runtime/sandbox/runner";
 import { BRIGHTPATH_SCENARIOS } from "@/lib/runtime/sandbox/scenarios";
 import { suiteForPlan } from "@/lib/runtime/sandbox/smoke";
 import { sweepFor } from "@/lib/runtime/sandbox/sweep";
-import { getRuntimeSession } from "@/lib/runtime/session";
+import { getRuntimeSession, runtimeScenarios } from "@/lib/runtime/session";
 
 export const dynamic = "force-dynamic";
 
@@ -102,7 +102,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const session = getRuntimeSession();
   const plan = await session.currentPlan();
-  const suite = suiteForPlan(plan, BRIGHTPATH_SCENARIOS);
+  const suite = suiteForPlan(plan, runtimeScenarios(BRIGHTPATH_SCENARIOS));
 
   const categories = new Map<string, { id: string; name: string; description: string; agentId: string }[]>();
   for (const scenario of suite) {
@@ -154,7 +154,7 @@ export async function POST(request: Request) {
      library. Looking a `scenarioId` up in `BRIGHTPATH_SCENARIOS` while the suite
      ran something else is how GET and POST came to disagree in the first place:
      an id this route had just published was a 404 here. */
-  const suite = suiteForPlan(plan, BRIGHTPATH_SCENARIOS);
+  const suite = suiteForPlan(plan, runtimeScenarios(BRIGHTPATH_SCENARIOS));
 
   if (body.scenarioId) {
     const scenario = suite.find((s) => s.id === body.scenarioId);

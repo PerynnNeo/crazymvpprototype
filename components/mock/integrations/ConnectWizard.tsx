@@ -15,7 +15,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
 import Drawer from "@/components/mock/ui/Drawer";
 import { toast } from "@/components/mock/ui/Toaster";
-import { isBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isBrightPathRehearsal, isHarborlineRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import type { IntegrationDef } from "@/lib/mock/types";
 import { INTEGRATIONS } from "@/lib/mock/fixtures/integrations";
 import { OWNER } from "@/lib/mock/fixtures/ids";
@@ -30,12 +30,14 @@ const POLL_INTERVAL_MS = 2500;
 type Phase = "review" | "opened" | "polling" | "done" | "error";
 
 export default function ConnectWizard({
+  catalog = INTEGRATIONS,
   defId,
   organizationId,
   real,
   onClose,
   onConnected,
 }: {
+  catalog?: Record<string, IntegrationDef>;
   /** Integration to connect; null = closed. */
   defId: string | null;
   organizationId: string | null;
@@ -45,7 +47,8 @@ export default function ConnectWizard({
   onConnected: () => void;
 }) {
   const lastDefRef = useRef<IntegrationDef | null>(null);
-  if (defId && INTEGRATIONS[defId]) lastDefRef.current = INTEGRATIONS[defId];
+  if (defId && catalog[defId]) lastDefRef.current = catalog[defId];
+  const harborline = isHarborlineRehearsal();
   const def = lastDefRef.current;
 
   const reduced = useReducedMotion();
@@ -130,7 +133,7 @@ export default function ConnectWizard({
 
   const stepBodies: (React.ReactNode | null)[] = [
     <p key="account" className="oa-sub">
-      {isBrightPathRehearsal() ? `Use the prepared BrightPath ${def.name} account for this rehearsal.`
+      {harborline ? def.account : isBrightPathRehearsal() ? `Use the prepared BrightPath ${def.name} account for this rehearsal.`
         : `You’ll choose or sign in to your ${def.name} account in the tab that opens.`}
     </p>,
 
@@ -146,7 +149,7 @@ export default function ConnectWizard({
       <div className={styles.ownerLine}>
         <ShieldCheck size={15} aria-hidden />
         <span>
-          <strong>Owner approves changes.</strong> {OWNER.name} stays the approval owner for anything
+          <strong>Owner approves changes.</strong> {harborline ? "Leah" : OWNER.name} stays the approval owner for anything
           this connection can request.
         </span>
       </div>
@@ -223,7 +226,7 @@ export default function ConnectWizard({
               ) : phase === "error" ? (
                 "Try again"
               ) : (
-                isBrightPathRehearsal() ? "Connect demo account" : "Connect"
+                harborline ? "Connect workspace account" : isBrightPathRehearsal() ? "Connect demo account" : "Connect"
               )}
             </button>
           </>
@@ -251,7 +254,7 @@ export default function ConnectWizard({
       </div>
 
       <p className="oa-sim-note" style={{ marginTop: 6 }}>
-        Opens a real sign-in tab for {def.name}. This app never sees your password.
+        {isBrightPathRehearsal() ? "This connection uses the records in your isolated workspace." : `Opens a sign-in tab for ${def.name}. This app never sees your password.`}
       </p>
     </Drawer>
   );

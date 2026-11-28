@@ -80,7 +80,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
+import { isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import {
   AlertTriangle,
   HelpCircle,
@@ -908,9 +909,9 @@ export default function LiveDeployScreen() {
           <section className={`oa-card ${styles.railCard}`} aria-label="Where to go next">
             <p className="oa-micro">Where to go next</p>
             <div className={styles.linkRow}>
-              <Link href="/app/pipeline" className="oa-btn oa-btn--ghost oa-btn--sm">
+              <Link href={isHarborlineRehearsal() ? "/app/planner" : "/app/pipeline"} className="oa-btn oa-btn--ghost oa-btn--sm">
                 <Rocket size={13} aria-hidden />
-                Import your plan
+                {isHarborlineRehearsal() ? "View workforce plan" : "Import your plan"}
               </Link>
               <Link
                 href="/app/workspace/agents?live=1"

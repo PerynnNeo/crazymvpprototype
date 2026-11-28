@@ -165,11 +165,11 @@ export default function PlannerExperience() {
                     Workforce plan approved
                   </p>
                   <p className={styles.bannerSub} style={{ color: "var(--oa-muted-strong)" }}>
-                    Version {plan.version} is locked. {harborline ? "Build the reviewer and check the contractor’s invoice." : bakery ? "Next, build the coordinator and check the first order." : "Next, connect the tools your agents need."}
+                    Version {plan.version} is locked. {bakery ? "Next, build the coordinator and check the first order." : "Next, connect the tools your agents need."}
                   </p>
                 </div>
                 <Link href={rehearsalHref("/app/integrations")} className="oa-btn oa-btn--primary">
-                  {harborline ? "Open invoice desk" : bakery ? "Open order desk" : "Continue to integrations"}
+                  {bakery ? "Open order desk" : "Continue to integrations"}
                   <ArrowRight size={15} aria-hidden />
                 </Link>
               </div>

@@ -23,7 +23,7 @@
  * read-model.ts, including why a SKIPPED job is deliberately absent from it.
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import { ATTENTION_LABEL } from "./read-model";
 import type { AttentionItem } from "./read-model";

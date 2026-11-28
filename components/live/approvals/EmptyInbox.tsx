@@ -41,7 +41,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { AlertTriangle, Inbox, PauseCircle, Rocket } from "lucide-react";
 import ActivationGates from "@/components/live/workspace/ActivationGates";
 import { loadScheduler } from "@/components/live/workspace/runtime-api";

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, AudioLines, Check, CheckCheck, ChevronRight, FileText, Keyboard, Mic, MicOff, NotebookPen, Pencil, Phone, PhoneOff, RotateCcw, ShieldCheck, Workflow } from "lucide-react";
 import BrandLogo from "@/components/brand/BrandLogo";
 import type { CompanyReport } from "@/lib/contracts";
-import { emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
+import { COMPANY_OPENING, emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 import { useDiscoveryCall } from "./useDiscoveryCall";
 import { useBrightPathCall } from "./useBrightPathCall";
 import { endBrightPathRehearsal, rehearsalFetch, type RehearsalCompany } from "@/lib/demo/brightpath-client";
@@ -13,8 +13,7 @@ import { HARBORLINE_BRIEF } from "@/lib/demo/harborline";
 import styles from "./DiscoveryCall.module.css";
 
 const api = "/api/onboarding/live";
-const opening = "What’s one job your team keeps doing by hand?";
-const phases = ["Business", "Workflow", "Approvals", "Brief"] as const;
+const phases = ["Business", "Focus", "Workflow", "Approvals", "Brief"] as const;
 type Phase = (typeof phases)[number];
 type DraftSnapshot = { draft: LiveDraft; approvedRevision: number | null };
 type ReportResult = { report: CompanyReport; sessionId: string; revision: number };
@@ -23,6 +22,8 @@ type DraftEdit = { fields: LiveDraft["fields"]; changes: DraftChanges };
 
 const labels: Record<LiveField, string> = {
   company_name: "Business name", company_intro: "What your business does", team_size: "Team size",
+  organization_shape: "Who’s setting up Oriant", setup_builder: "Who will build the workflow",
+  automation_scope: "Starting scope", business_area: "Business area",
   repetitive_task: "Task to improve", workflow_trigger: "What starts the work",
   workflow_steps: "Steps today", selected_tools: "Tools in use",
   workflow_data_inputs: "Information needed", handoffs: "People and handoffs",
@@ -30,17 +31,20 @@ const labels: Record<LiveField, string> = {
   proposed_work: "What Oriant could prepare",
 };
 const groupFields: Record<Phase, readonly LiveField[]> = {
-  Business: ["company_name", "company_intro", "team_size", "repetitive_task"],
+  Business: ["company_name", "company_intro", "organization_shape", "team_size", "setup_builder"],
+  Focus: ["automation_scope", "business_area", "repetitive_task"],
   Workflow: ["workflow_trigger", "workflow_steps", "selected_tools", "workflow_data_inputs", "handoffs"],
   Approvals: ["human_decisions", "proposed_work", "workflow_success"],
-  Brief: LIVE_FIELDS,
+  Brief: ["company_name", "company_intro", "organization_shape", "team_size", "setup_builder", "automation_scope", "business_area", "repetitive_task",
+    "workflow_trigger", "workflow_steps", "selected_tools", "workflow_data_inputs", "handoffs", "human_decisions", "proposed_work", "workflow_success"],
 };
-const phaseIcons = { Business: NotebookPen, Workflow, Approvals: ShieldCheck, Brief: FileText };
+const phaseIcons = { Business: NotebookPen, Focus: Pencil, Workflow, Approvals: ShieldCheck, Brief: FileText };
 const phaseTitles: Record<Phase, string> = {
-  Business: "Your business", Workflow: "How the work happens", Approvals: "Who makes the call", Brief: "Your discovery brief",
+  Business: "Your business", Focus: "Where to start", Workflow: "How the work happens", Approvals: "Who makes the call", Brief: "Your discovery brief",
 };
 const emptyNotes: Record<Phase, string> = {
-  Business: "Your business and the task you want to improve will appear here as you talk.",
+  Business: "Your company description and team will appear here as you talk.",
+  Focus: "Choose how much to take on, where to start and which task you want Oriant to help with.",
   Workflow: "Describe the last time this task happened to start mapping its steps.",
   Approvals: "Tell Oriant what it can prepare and which decisions need a person.",
   Brief: "Start the call or type your answers to build your brief.",
@@ -50,6 +54,7 @@ function changedPhase(before: LiveDraft, after: LiveDraft): Phase {
   const changed = (field: LiveField) => before.fields[field] !== after.fields[field];
   if (groupFields.Approvals.some(changed)) return "Approvals";
   if (groupFields.Workflow.some(changed)) return "Workflow";
+  if (groupFields.Focus.some(changed)) return "Focus";
   return "Business";
 }
 
@@ -68,7 +73,7 @@ function Caption({ text, owner }: { text: string; owner?: boolean }) {
 function Notes({ fields, phase, selectedStep, onSelectStep }: {
   fields: LiveDraft["fields"]; phase: Phase; selectedStep: string | null; onSelectStep?: (step: string) => void;
 }) {
-  const captured = groupFields[phase].filter(field => fields[field].trim());
+  const captured = groupFields[phase].filter(field => fields[field]?.trim());
   if (!captured.length) {
     return <div className={styles.empty}>
       <span className={styles.paper} aria-hidden="true"><i /><i /><i /></span>
@@ -299,9 +304,9 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
         </div>
         <p className={styles.kicker}>{active ? rehearsal ? `Oriant · Question ${sample.question} of ${sample.total}` : "Oriant · Live captions" : "Oriant"}</p>
         {active && call.assistantCaption ? <Caption text={call.assistantCaption} /> :
-          <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : hasFacts ? "Shall we pick up where we left off?" : opening}</p>}
+          <p className={styles.prompt}>{approved ? "Your discovery report is ready for planning." : hasFacts ? "Shall we pick up where we left off?" : COMPANY_OPENING}</p>}
         {active && call.userCaption && <Caption text={call.userCaption} owner />}
-        {!active && !approved && <p className={styles.helper}>{hasFacts ? "Continue the conversation or review the workflow you’ve captured." : "Walk Oriant through the last time it happened. Your workflow will take shape alongside the call."}</p>}
+        {!active && !approved && <p className={styles.helper}>{hasFacts ? "Continue the conversation or review the details you’ve captured." : "Start with what your company does and who you serve. Oriant will ask where you’d like help next."}</p>}
         {call.error && call.error !== dismissedCallError && !approved && <p role="alert" className={styles.error}>{call.error}</p>}
         {!approved && <div className={styles.controls} data-active={active}>
           {active && rehearsal ? <>
@@ -348,7 +353,7 @@ export default function DiscoveryCall({ company = null }: { company?: RehearsalC
               <span id={`discovery-label-${field}`}>{labels[field]}</span>
               <textarea aria-labelledby={`discovery-label-${field}`} autoFocus={index === 0} rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
                 maxLength={field === "workflow_steps" ? 8000 : 2400}
-                value={edit.changes[field] ?? draft.fields[field]} onFocus={() => { if (!rehearsal) liveCall.focusField(field); }}
+                value={edit.changes[field] ?? draft.fields[field] ?? ""} onFocus={() => { if (!rehearsal) liveCall.focusField(field); }}
                 disabled={busy === "save"} onChange={event => {
                   const value = event.target.value;
                   setEdit(current => current && ({ ...current, changes: { ...current.changes, [field]: value } }));

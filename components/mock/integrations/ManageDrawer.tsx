@@ -13,16 +13,19 @@ import StatusBadge from "@/components/mock/ui/StatusBadge";
 import type { IntegrationDef } from "@/lib/mock/types";
 import { INTEGRATIONS } from "@/lib/mock/fixtures/integrations";
 import { OWNER } from "@/lib/mock/fixtures/ids";
+import { isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import ToolMark from "./ToolMark";
 import { PermCols } from "./IntegrationCards";
 import styles from "./integrations.module.css";
 
 export default function ManageDrawer({
+  catalog = INTEGRATIONS,
   defId,
   status,
   neededByAgents,
   onClose,
 }: {
+  catalog?: Record<string, IntegrationDef>;
   /** Integration to manage; null = closed. */
   defId: string | null;
   status: string;
@@ -30,7 +33,7 @@ export default function ManageDrawer({
   neededByAgents: string[];
   onClose: () => void;
 }) {
-  const def: IntegrationDef | null = defId ? INTEGRATIONS[defId] ?? null : null;
+  const def: IntegrationDef | null = defId ? catalog[defId] ?? null : null;
   if (!def) return null;
 
   return (
@@ -68,7 +71,7 @@ export default function ManageDrawer({
         <div className={styles.ownerLine}>
           <ShieldCheck size={15} aria-hidden />
           <span>
-            <strong>Owner approves changes.</strong> {OWNER.name} stays the approval owner for
+            <strong>Owner approves changes.</strong> {isHarborlineRehearsal() ? "Leah" : OWNER.name} stays the approval owner for
             anything this connection can request.
           </span>
         </div>

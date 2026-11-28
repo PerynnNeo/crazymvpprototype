@@ -34,6 +34,7 @@ export function startBrightPathRehearsal(company: RehearsalCompany = "brightpath
 export function endBrightPathRehearsal(): void {
   const desk = isHarborlineRehearsal() ? "oriant-harborline-invoice-v1" :
     isBakehouseRehearsal() ? "oriant-bakehouse-order-v1" : "oriant-brightpath-validation-v1";
+  if (isHarborlineRehearsal()) window.sessionStorage.removeItem("oriant-harborline-runtime-v1");
   for (const key of [rehearsalStateKey(), rehearsalJourneyKey(), desk, ACTIVE]) {
     window.sessionStorage.removeItem(key);
   }
@@ -47,11 +48,19 @@ export function rehearsalHref(href: string): string {
   if (path === "/app/setup" || path.startsWith("/app/onboarding") || path.startsWith("/app/discovery")) {
     return rehearsalEntry();
   }
+  if (isHarborlineRehearsal()) {
+    if (path.startsWith("/app/workspace")) {
+      url.searchParams.set("live", "1");
+      url.searchParams.set("demo", "harborline");
+      return path + url.search + url.hash;
+    }
+    return href;
+  }
   const steps: Record<string, string> = {
     "/app/build": "/app/brightpath/build", "/app/sandbox": "/app/brightpath/sandbox", "/app/deploy": "/app/brightpath/activation",
   };
-  if (usesPresentationCall() && (path === "/app/integrations" || path === "/app/build" || path === "/app/sandbox" || path === "/app/deploy" || path.startsWith("/app/workspace"))) {
-    return isHarborlineRehearsal() ? "/app/harborline/invoices" : "/app/bakehouse/orders";
+  if (isBakehouseRehearsal() && (path === "/app/integrations" || path === "/app/build" || path === "/app/sandbox" || path === "/app/deploy" || path.startsWith("/app/workspace"))) {
+    return "/app/bakehouse/orders";
   }
   if (path.startsWith("/app/workspace")) {
     url.searchParams.set("live", "0");

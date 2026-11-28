@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/workspace/runtime-api.ts — reading the runtime from the
  * browser, without trusting it (ROLE_C_PLAN M5).
@@ -512,7 +513,7 @@ export interface Loaded<T> {
  * a URL tells the person reading a dashboard nothing they can do anything about.
  */
 async function getJson(url: string, label: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(url, {
+  const response = await runtimeFetch(url, {
     signal,
     // The runtime stores are the truth and they change under us; a cached
     // dashboard is a dashboard that says an approval is still waiting after it

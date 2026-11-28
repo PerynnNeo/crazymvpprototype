@@ -52,7 +52,7 @@
 
 .layout {
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr) 324px;
+  grid-template-columns: clamp(220px, 19%, 288px) minmax(0, 1fr) clamp(250px, 24%, 324px);
   grid-template-areas: "rail main output";
   gap: 20px;
   align-items: start;
@@ -81,8 +81,15 @@
 .mainCol {
   grid-area: main;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   min-width: 0;
+}
+
+.runEvents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
 
 .outputCol {
@@ -333,6 +340,7 @@
 .feed {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .feed::before {
@@ -412,6 +420,8 @@
 .eventCard {
   padding: 13px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 6px;
 }
 .eventHead {
@@ -523,6 +533,8 @@
 .approvalBody {
   padding: 16px 18px 18px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 14px;
 }
 .versionRow {

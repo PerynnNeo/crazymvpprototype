@@ -51,7 +51,7 @@
  * two permission columns, a chip per agent and a block per grant.
  */
 import { memo, useId, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import {
   AlertTriangle,
   ArrowUpRight,

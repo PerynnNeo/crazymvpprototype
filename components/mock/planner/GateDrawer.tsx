@@ -62,7 +62,7 @@ export default function GateDrawer({
       useDemoStore.getState().setJourney("plan_approved");
       toast({
         title: "Workforce plan approved.",
-        detail: harborline ? "Your invoice reviewer is ready to build." : bakery ? "Your coordinator is ready to build." : "Next, connect the tools your agents need.",
+        detail: bakery ? "Your coordinator is ready to build." : "Next, connect the tools your agents need.",
         tone: "ok",
       });
       onClose();
@@ -176,9 +176,9 @@ export default function GateDrawer({
       <div className={styles.gateSection}>
         <p className="oa-micro">Next step</p>
         <div className={`${styles.insPanel} ${styles.insPanelTeal}`}>
-          <p className={styles.insPanelTitle}>{harborline ? "Open Friday’s invoices" : bakery ? "Open Saturday orders" : "Connect your tools"}</p>
+          <p className={styles.insPanelTitle}>{bakery ? "Open Saturday orders" : "Connect your tools"}</p>
           <p className={styles.insPanelBody}>
-            {harborline ? "Build Leah’s approved invoice reviewer. Check the contractor’s bill against the signed ticket, approved work and prior payment." :
+            {harborline ? "Review the connections to the accounts inbox and the Drive folder holding signed tickets, approvals and the Finance ledger before building the agents." :
               bakery ? "Build Maya’s approved coordinator and check Cedar Studio’s request against the production board and bookings ledger." :
               "After approving, connect the tools your agents need before the plan is handed off to build."}
           </p>

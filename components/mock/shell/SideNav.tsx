@@ -10,7 +10,6 @@ import { Check } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { NAV_SECTIONS, atLeast } from "@/lib/mock/state-machine";
 import { isHarborlineRehearsal, rehearsalHref } from "@/lib/demo/brightpath-client";
-import { invoiceSections } from "@/lib/demo/harborline-navigation";
 import type { ShellLane } from "@/components/live/route-lane";
 import BrandLogo from "@/components/brand/BrandLogo";
 import styles from "./shell.module.css";
@@ -27,8 +26,8 @@ export default function SideNav({
   const callInProgress = useDemoStore((s) => s.onboarding.callInProgress);
   const pathname = usePathname();
   const router = useRouter();
-  const invoices = ready && isHarborlineRehearsal();
-  const sections = invoices ? invoiceSections : NAV_SECTIONS;
+  const harborline = ready && isHarborlineRehearsal();
+  const sections = NAV_SECTIONS;
   const hrefFor = (route: string) => ready ? rehearsalHref(route) : route;
 
   return (
@@ -121,9 +120,9 @@ export default function SideNav({
           chosen at all. */}
       {lane === "demo" && (
         <div className={styles.navFoot} data-demo-label>
-          <span className="oa-demo-badge">Sandbox</span>
+          <span className="oa-demo-badge">{harborline && journey === "active_workspace" ? "Isolated workspace" : "Sandbox"}</span>
           <p className="oa-sub" style={{ fontSize: 11.5 }}>
-            {invoices ? "Vendor drafts and payment decisions stay in this workspace." : "Customer messages stay in this workspace."}
+            {harborline ? "Contractor correspondence stays in this workspace. Finance controls payments." : "Customer messages stay in this workspace."}
           </p>
         </div>
       )}

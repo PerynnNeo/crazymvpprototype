@@ -37,7 +37,7 @@
  * showing rather than implying it is all of it.
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { AlertTriangle, History, ShieldCheck, Workflow as WorkflowIcon } from "lucide-react";
 import type { Zone } from "@/components/live/workspace/read-model";
 import { approvalsHref } from "@/components/live/workspace/read-model";

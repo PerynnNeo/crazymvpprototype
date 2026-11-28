@@ -45,10 +45,10 @@ export function liveDiscoveryHandoff(draft: LiveDraft, sessionId: string, report
     raw_inputs: {
       company_name: f.company_name,
       onboarding: {
-        session_id: sessionId, intro: f.company_intro || null, organization_shape: null,
-        employee_count: f.team_size || null, workflow_builder: null, builder_access: null,
-        approval_preference: null, onboarding_ownership: null, automation_scope: f.proposed_work || null,
-        automation_mode: null, business_area: null, repetitive_task: f.repetitive_task,
+        session_id: sessionId, intro: f.company_intro || null, organization_shape: f.organization_shape || null,
+        employee_count: f.team_size || null, workflow_builder: f.setup_builder || null, builder_access: null,
+        approval_preference: null, onboarding_ownership: null, automation_scope: f.automation_scope || f.proposed_work || null,
+        automation_mode: null, business_area: f.business_area || null, repetitive_task: f.repetitive_task,
         current_workflow: f.workflow_steps, selected_tools: tools, employee_emails: [], department_approvals: [],
         answers: Object.fromEntries(Object.entries(answers).map(([key, value]) => [key, {
           field_path: key, value, source: "reviewed_discovery_brief", confirmed: true, confidence: 1, updated_at: generated,
@@ -60,7 +60,7 @@ export function liveDiscoveryHandoff(draft: LiveDraft, sessionId: string, report
     },
     structured_findings: {
       business_context: { company_name: f.company_name, company_intro: f.company_intro || null,
-        organization_shape: null, employee_count: count, focus_area: null },
+        organization_shape: f.organization_shape || null, employee_count: count, focus_area: f.business_area || null },
       workflow_summary: { workflow_name: f.repetitive_task, current_workflow_summary: f.workflow_steps,
         trigger: f.workflow_trigger || null, ordered_steps: lines(f.workflow_steps), inputs: lines(f.workflow_data_inputs),
         outputs: lines(f.workflow_success), handoffs: lines(f.handoffs), tools, human_only_decisions: lines(f.human_decisions) },

@@ -1,5 +1,5 @@
 import { LiveDelegations, type LiveEnvelope, type ToolCall } from "./liveDelegations";
-import { LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
+import { LIVE_FIELDS, nextCompanyQuestion, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 
 type Changes = Partial<Record<LiveField, string>>;
 type Origin = { draft: LiveDraft; order: number };
@@ -79,6 +79,7 @@ export class DraftTool {
       }
       if (conflicts.length) this.callbacks.warn("A newer correction was kept. Check the saved draft before continuing.");
       return { status: conflicts.length ? "newer_edit_kept" : "saved", revision: this.draft.revision,
+        nextQuestion: nextCompanyQuestion(this.draft),
         fields: Object.fromEntries(Object.keys(proposed).map(key => {
           const value = this.draft.fields[key as LiveField];
           return [key, value.length > 220 ? value.slice(0, 220) + "…" : value];

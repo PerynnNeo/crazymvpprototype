@@ -35,6 +35,7 @@
  */
 import Link from "next/link";
 import LiveWorkspace from "@/components/live/workspace/LiveWorkspace";
+import HarborlineWorkspace from "@/components/live/workspace/HarborlineWorkspace";
 import { OPERATE_LANE_ENV, RUNTIME_MODE_ENV } from "@/components/live/lane";
 import { WORKSPACE_LANE_ENV, resolveWorkspaceLane } from "@/components/live/workspace/lane";
 import type { WorkspaceLane } from "@/components/live/workspace/lane";
@@ -59,6 +60,7 @@ export default async function WorkspacePage({
 
   if (lane.lane === "refused") return <LaneRefused lane={lane} />;
   if (lane.lane === "demo") return <WorkspaceOverview />;
+  if (params.demo === "harborline") return <HarborlineWorkspace />;
 
   // Reached only on the live lane, so a demo render never constructs a runtime
   // session or touches the file-backed stores.

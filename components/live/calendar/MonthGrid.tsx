@@ -56,7 +56,7 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import type { CalendarEventView } from "./api";
 import { WEEKDAY_LONG, WEEKDAY_SHORT, weekdayIndex } from "./month";
 import type { DayProjection } from "./projection";

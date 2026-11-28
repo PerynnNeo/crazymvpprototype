@@ -5,6 +5,10 @@ export const HARBORLINE_COMPANY_RULE = "Leah approves queries to contractors. Fi
 export const HARBORLINE_BRIEF = {
   company_name: HARBORLINE_COMPANY,
   company_intro: "Leah manages contractors and building operations across twelve properties.",
+  organization_shape: "A team with property operations and Finance.",
+  setup_builder: "Leah leads the first workflow.",
+  automation_scope: "Start with one recurring task.",
+  business_area: "Accounts payable for property maintenance.",
   repetitive_task: "Review contractor invoices before the Friday payment run.",
   workflow_trigger: "A contractor invoice arrives in the accounts inbox.",
   workflow_steps: ["Open the contractor invoice in Gmail.", "Find the signed work ticket in Drive.", "Find the approval for extra work.", "Check the paid-invoice ledger with Finance."].join("\n"),

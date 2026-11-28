@@ -69,8 +69,8 @@ const INTEGRATION_LABEL: Record<string, string> = {
  * as the thing that happens if the owner says yes.
  */
 const OPERATION_PHRASE: Record<string, string> = {
-  "gmail.messages.send": "Send an email to the customer",
-  "gmail.drafts.create": "Save a reply as a draft on the customer's thread",
+  "gmail.messages.send": "Send an email",
+  "gmail.drafts.create": "Save a draft reply in the email thread",
   "google-calendar.events.create": "Book an appointment in the calendar",
   "google-calendar.events.update": "Move an already-confirmed appointment",
   "hubspot.notes.create": "Log a note against the customer record",

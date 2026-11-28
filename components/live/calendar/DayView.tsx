@@ -39,7 +39,7 @@
  * must stay one.
  */
 import type { RefObject } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { ArrowUpRight, CalendarOff } from "lucide-react";
 import { RISK_TAG, describeAction } from "@/components/live/approvals/format";
 import type { CalendarEventView } from "./api";

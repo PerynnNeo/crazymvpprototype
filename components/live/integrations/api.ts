@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/integrations/api.ts — the only place a response from
  * `/api/runtime/integrations` is allowed to become a fact.
@@ -333,7 +334,7 @@ export async function fetchConnections(signal?: AbortSignal): Promise<Connection
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await runtimeFetch(url, {
       signal,
       // The registry and the runtime stores change underneath this page; a cached
       // answer is a screen reporting a connection that was removed an hour ago.

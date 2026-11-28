@@ -40,7 +40,7 @@
  * on its own).
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import StatusBadge from "@/components/mock/ui/StatusBadge";
 import type { ActivatedView } from "./api";

@@ -63,7 +63,8 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
+import { isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import { AlertTriangle, LayoutGrid, Radio, RefreshCw, Rocket, Users, WifiOff } from "lucide-react";
 import { createZone } from "@/components/live/workspace/read-model";
 import type { RuntimeEventsStatus, RuntimeTopic } from "@/components/live/useRuntimeEvents";
@@ -370,10 +371,9 @@ export default function LiveAgentRoster({ live }: { live: boolean }) {
             Plan version {roster.planVersion}, approved {roster.approvedAt}.
             {roster.deployment !== null &&
               ` Version ${roster.deployment.planVersion} has been live since ${roster.deployment.activatedAt}, put live by ${roster.deployment.activatedBy}.`}{" "}
-            <Link href="/app/workspace/agents?live=0" className={styles.inlineLink}>
+            {!isHarborlineRehearsal() && <Link href="/app/workspace/agents?live=0" className={styles.inlineLink}>
               See the sample agents instead
-            </Link>
-            .
+            </Link>}
           </p>
         </>
       )}

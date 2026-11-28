@@ -163,9 +163,7 @@ export default function PlanSourceNotice({
         <div className={styles.noticeText}>
           <p className={styles.noticeTitle}>This is your own workforce</p>
           <p className={styles.noticeBody}>
-            These agents come from the workforce plan you imported, not from the sample one
-            — so every agent below is one somebody asked for. Plan version{" "}
-            {source.planVersion}.
+            These agents come from your approved workforce plan, version {source.planVersion}.
           </p>
         </div>
       </section>

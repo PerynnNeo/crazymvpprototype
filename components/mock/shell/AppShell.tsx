@@ -11,6 +11,7 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
+import { harborlineConnectionsReady } from "@/lib/demo/harborline-runtime-client";
 import { activeRehearsal, isBrightPathRehearsal, isHarborlineRehearsal, rehearsalJourneyKey, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { useAutopilot } from "@/lib/mock/autopilot";
 import { guardRoute, atLeast, isJourneyState } from "@/lib/mock/state-machine";
@@ -55,9 +56,6 @@ export default function AppShell({
   if (pathname === "/app/onboarding" || pathname === "/app/onboarding/voice-call") {
     return <div className="oa">{children}</div>;
   }
-  if (pathname === "/app/harborline/invoices" && rehearsal !== "harborline") {
-    return <div className="oa">{children}</div>;
-  }
   if (livePlanner && !rehearsal && pathname.startsWith("/app/planner")) {
     return <div className="oa"><nav className="oa-page" aria-label="Discovery">
       <a href="/app/onboarding">← Your discovery brief</a>
@@ -96,7 +94,20 @@ function WorkspaceShell({
   // during a client transition can pair the new pathname with the previous query.
   const queryString = searchParams.toString();
   const currentHref = queryString ? pathname + "?" + queryString : pathname;
-  const destination = mounted ? rehearsalHref(currentHref) : currentHref;
+  const harborline = mounted && isHarborlineRehearsal();
+  const missingSession = mounted && searchParams.get("demo") === "harborline" && !harborline;
+  let destination = mounted ? rehearsalHref(currentHref) : currentHref;
+  if (missingSession) destination = "/app/onboarding?demo=harborline";
+  if (harborline && serverSynced) {
+    const blocked = guardRoute(pathname, journey);
+    if (blocked) destination = rehearsalHref(blocked);
+    if (pathname === "/app/integrations" && !atLeast(journey, "plan_approved") && !blocked) {
+      destination = "/app/planner";
+    }
+    if (destination === "/app/build" && atLeast(journey, "plan_approved") && !harborlineConnectionsReady()) {
+      destination = "/app/integrations";
+    }
+  }
 
   useEffect(() => {
     if (destination !== currentHref) router.replace(destination);
@@ -133,6 +144,7 @@ function WorkspaceShell({
 
   useEffect(() => {
     let cancelled = false;
+    if (new URLSearchParams(window.location.search).get("demo") === "harborline" && !isHarborlineRehearsal()) return;
     void rehearsalFetch("/api/state", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) {
@@ -271,7 +283,7 @@ function WorkspaceShell({
         <div className={styles.main}>
           <TopBar ready={mounted} lane={shellLane} />
           <ProgressTracker ready={mounted} />
-          <div className={styles.content}>{mounted && currentHref === destination ? children : null}</div>
+          <div className={styles.content}>{mounted && (!harborline || serverSynced) && currentHref === destination ? children : null}</div>
           <MobileNav ready={mounted} />
         </div>
       </div>

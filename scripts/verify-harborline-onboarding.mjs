@@ -58,7 +58,22 @@ for (const invalid of [undefined, {...policy, payments: "automatic"}, {...policy
 await request("planner/" + plan.id + "/approve", "POST", {}, 409);
 await request(base + "/configure", "POST", {spec: draft.config.spec, invoicePolicy: policy});
 await request("planner/" + plan.id + "/approve", "POST", {});
-assert.equal(rehearsalHref("/app/integrations"), "/app/harborline/invoices");
+for (const stage of ["integrations", "build", "sandbox", "deploy"]) {
+  assert.equal(rehearsalHref("/app/" + stage), "/app/" + stage);
+}
+for (const page of ["/app/workspace", "/app/workspace/agents", "/app/workspace/approvals"]) {
+  assert.equal(rehearsalHref(page), page + "?live=1&demo=harborline");
+}
+assert.equal(rehearsalHref("/app/workspace?tab=activity#today"), "/app/workspace?tab=activity&live=1&demo=harborline#today");
+const connections = "integrations/" + plan.organization_id;
+const { tools } = await request(connections);
+assert.deepEqual(tools.map(t => t.toolKey), ["gmail", "google-drive"]);
+assert.deepEqual(tools.map(t => t.status), ["not_connected", "connected"]);
+for (const tool of tools) {
+  assert.deepEqual(tool.neededByAgents, ["Invoice Intake", "Contractor Invoice Reviewer"]);
+  await request(connections + "/" + tool.toolKey + "/connect", "POST", {});
+}
+assert.ok((await request(connections)).tools.every(tool => tool.status === "connected"));
 const final = await request("planner/context");
 assert.deepEqual(final.agents.find(agent => agent.id === reviewer.id).config.invoicePolicy, policy);
 assert.equal(final.plan.status, "approved");
@@ -67,6 +82,11 @@ startBrightPathRehearsal("bakehouse");
 await request("planner/context", "GET", undefined, 409);
 startBrightPathRehearsal("harborline");
 assert.equal((await request("planner/context")).sessionId, final.sessionId);
+assert.ok((await request(connections)).tools.every(tool => tool.status === "connected"));
+storage.setItem("oriant-harborline-runtime-v1", "personal workspace run history");
 endBrightPathRehearsal();
 assert.equal(saved.has("oriant-harborline-v1"), false);
-console.log("Verified company approval, scoped six-question voice interview, corrected escalation, evidence and payment rules, workforce approval, and workspace isolation.");
+assert.equal(saved.has("oriant-harborline-runtime-v1"), false);
+startBrightPathRehearsal("harborline");
+await request("planner/context", "GET", undefined, 409);
+console.log("Verified company approval, six-question agent interview, corrected escalation, workforce approval, scoped connections, native workspace navigation, reset and company isolation.");

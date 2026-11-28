@@ -105,7 +105,7 @@ import {
   activationChecklist,
 } from "@/lib/runtime/schedule/activation";
 import type { ActivationDeps, SandboxEvidence } from "@/lib/runtime/schedule/activation";
-import { getRuntimeSession } from "@/lib/runtime/session";
+import { getRuntimeSession, runtimeScenarios } from "@/lib/runtime/session";
 import type { RuntimeSession } from "@/lib/runtime/session";
 
 export const dynamic = "force-dynamic";
@@ -159,7 +159,7 @@ class SessionSandboxEvidence implements SandboxEvidence {
     // Sweep first, so a throw from it closes the gate before any scenario runs
     // and the caller pays for a suite whose verdict could not be reached anyway.
     const stress = await sweepFor(this.plan, deps);
-    return runSuite(suiteForPlan(this.plan, BRIGHTPATH_SCENARIOS), this.plan, {
+    return runSuite(suiteForPlan(this.plan, runtimeScenarios(BRIGHTPATH_SCENARIOS)), this.plan, {
       ...deps,
       stress,
     });

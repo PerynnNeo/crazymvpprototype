@@ -44,6 +44,7 @@
  */
 
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { ApprovedPlan } from "../plan/types";
 import { BRIGHTPATH_PLAN } from "../plan/fixtures/brightpath";
 import { InMemoryBuildStore } from "./build/store";
@@ -55,7 +56,8 @@ import { createFileStores } from "./persist";
 import { createPostgresStores } from "./persist/pg";
 import { InMemorySchedulerStore } from "./schedule/store";
 import type { SchedulerDeps, SchedulerStore } from "./schedule/types";
-import { InMemoryRunStore, SystemClock, createIdFactory } from "./store";
+import { FixedClock, InMemoryRunStore, SystemClock, createIdFactory } from "./store";
+import type { SandboxScenario } from "./sandbox/types";
 import { StubIntegrationProvider } from "./tools";
 /* From ./tools/composio, NOT ./tools/composio-sdk: this module is in the M3
    verify target's compile graph (verify/m3.ts imports reasonerToolsMismatch),
@@ -421,9 +423,28 @@ function createStores(storage: RuntimeStorage): SessionStores {
   };
 }
 
-function createSession(): RuntimeSession {
-  const mode = runtimeMode();
-  const storage = runtimeStorage();
+interface PresentationOptions {
+  plan: ApprovedPlan;
+  reasoner: Reasoner;
+  scenarios: SandboxScenario[];
+}
+
+const presentation = new AsyncLocalStorage<{ session: RuntimeSession; scenarios: SandboxScenario[] }>();
+
+/** The local company rehearsal always uses ephemeral stores and offline tools. */
+export async function withPresentationRuntime<T>(options: PresentationOptions, handler: (session: RuntimeSession) => Promise<T>): Promise<T> {
+  const session = createSession(options);
+  await session.schedulerStore.saveCurrentPlan(options.plan);
+  return presentation.run({ session, scenarios: options.scenarios }, () => handler(session));
+}
+
+export function runtimeScenarios(defaults: SandboxScenario[]): SandboxScenario[] {
+  return presentation.getStore()?.scenarios ?? defaults;
+}
+
+function createSession(options?: PresentationOptions): RuntimeSession {
+  const mode = options ? "fixture" : runtimeMode();
+  const storage = options ? "memory" : runtimeStorage();
   const stores = createStores(storage);
 
   /*
@@ -455,7 +476,7 @@ function createSession(): RuntimeSession {
    * without credentials stops now, with the variable named, rather than at the
    * first `act` step of somebody's workflow.
    */
-  const toolsLive = liveTools(mode);
+  const toolsLive = options ? false : liveTools(mode);
   if (toolsLive) requireComposioApiKey();
 
   // Said once, here, because here is where the two switches are read and the
@@ -490,14 +511,14 @@ function createSession(): RuntimeSession {
     return liveIntegrationProviderFor(organizationId);
   };
 
-  const clock = new SystemClock();
-  const newId = createIdFactory();
+  const clock = options ? new FixedClock(options.plan.approvedAt) : new SystemClock();
+  const newId = createIdFactory(options?.plan.planId);
 
   // In live mode the AiAndReasoner constructor throws when credentials are
   // missing. Surfacing that at session construction is deliberate: loud at
   // wiring beats silent at the first reason step.
   const reasoner: Reasoner =
-    mode === "live" ? new AiAndReasoner() : new FixtureReasoner();
+    options?.reasoner ?? (mode === "live" ? new AiAndReasoner() : new FixtureReasoner());
 
   /*
    * STILL BRIGHTPATH, AND DELIBERATELY NOT THE PLAN THE SERVER SERVES.
@@ -538,7 +559,7 @@ function createSession(): RuntimeSession {
    * So the seed and the served fallback stay two different fixtures answering
    * two different questions, on purpose, until that lands.
    */
-  const seedPlan = BRIGHTPATH_PLAN;
+  const seedPlan = options?.plan ?? BRIGHTPATH_PLAN;
 
   // One factory, so the seeded `executor` below and every per-plan set built by
   // `executorFor` cannot drift apart in anything except the two things that are
@@ -609,6 +630,8 @@ function createSession(): RuntimeSession {
  * everything is still gone at the next restart.
  */
 export function getRuntimeSession(): RuntimeSession {
+  const scoped = presentation.getStore();
+  if (scoped) return scoped.session;
   const g = globalThis as unknown as SessionGlobal;
   if (!g.__oriantRuntime) g.__oriantRuntime = createSession();
   return g.__oriantRuntime;

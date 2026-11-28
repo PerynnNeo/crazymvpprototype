@@ -28,7 +28,7 @@
  * fixed and this screen never invents a second route table.
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { ArrowRight, Rocket } from "lucide-react";
 import ActivationGates from "./ActivationGates";
 import styles from "./live-workspace.module.css";

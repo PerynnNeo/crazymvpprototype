@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/approvals/api.ts — everything the live inbox knows about the
  * runtime, and the one place a response is allowed to become a fact.
@@ -307,7 +308,7 @@ function approval(value: unknown, where: string): ApprovalView {
 async function getJson(url: string, signal: AbortSignal | undefined): Promise<unknown> {
   let response: Response;
   try {
-    response = await fetch(url, { signal, headers: { accept: "application/json" } });
+    response = await runtimeFetch(url, { signal, headers: { accept: "application/json" } });
   } catch (err) {
     // Includes the abort, which the caller distinguishes by checking the signal.
     throw new ApprovalsApiError(
@@ -615,7 +616,7 @@ export async function submitDecision(
 ): Promise<DecisionResult> {
   let response: Response;
   try {
-    response = await fetch("/api/runtime/approvals", {
+    response = await runtimeFetch("/api/runtime/approvals", {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },

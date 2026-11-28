@@ -30,7 +30,7 @@
  * would drift by exactly the amount that makes "overdue" wrong.
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { AlertTriangle, ArrowRight, ClipboardCheck, Clock } from "lucide-react";
 import type { RiskLevel } from "@/lib/plan/types";
 import { operationPhrase } from "@/components/live/approvals/format";

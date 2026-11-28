@@ -36,7 +36,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { PlugZap } from "lucide-react";
 import { loadActivation } from "./runtime-api";
 import type { ActivationSnapshot, Loaded } from "./runtime-api";

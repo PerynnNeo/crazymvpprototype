@@ -18,7 +18,8 @@ import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Cable, LoaderCircle, Search, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
-import { isBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isBrightPathRehearsal, isHarborlineRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { harborlineConnections } from "@/lib/demo/harborline-connections";
 import { INTEGRATIONS, INTEGRATION_TAB_ORDER } from "@/lib/mock/fixtures/integrations";
 import { RECOMMENDED_APP_IDS } from "@/lib/mock/fixtures/ids";
 import type { IntegrationDef } from "@/lib/mock/types";
@@ -49,6 +50,8 @@ interface ToolSummary {
 }
 
 export default function IntegrationsBody() {
+  const harborline = isHarborlineRehearsal();
+  const catalog = harborline ? harborlineConnections : INTEGRATIONS;
   const [tab, setTab] = useState<string>(INTEGRATION_TAB_ORDER[0].id);
   const [query, setQuery] = useState("");
   const [wizardId, setWizardId] = useState<string | null>(null);
@@ -122,12 +125,12 @@ export default function IntegrationsBody() {
   };
 
   const recommendedDefs = useMemo(
-    () => tools.map((t) => INTEGRATIONS[t.toolKey]).filter((def): def is IntegrationDef => Boolean(def)),
-    [tools],
+    () => tools.map((t) => catalog[t.toolKey]).filter((def): def is IntegrationDef => Boolean(def)),
+    [tools, catalog],
   );
   const connectedDefs = useMemo(
-    () => ALL_DEFS.filter((def) => (toolByKey.get(def.id)?.status ?? "not_connected") === "connected"),
-    [toolByKey],
+    () => recommendedDefs.filter((def) => toolByKey.get(def.id)?.status === "connected"),
+    [recommendedDefs, toolByKey],
   );
   const availableDefs = useMemo(
     () => ALL_DEFS.filter((def) => def.kind === "app" && !RECOMMENDED_APP_IDS.includes(def.id)),
@@ -171,7 +174,7 @@ export default function IntegrationsBody() {
               <p className={styles.progressLine}>
                 {readyCount} of {tools.length} plan connections ready
               </p>
-              <p className="oa-sub">{isBrightPathRehearsal()
+              <p className="oa-sub">{harborline ? "Finance shares its paid-invoice ledger in the operations folder." : isBrightPathRehearsal()
                 ? "These sample accounts are local to the BrightPath demo."
                 : "Connect the tools your approved plan needs."}</p>
             </div>
@@ -194,7 +197,7 @@ export default function IntegrationsBody() {
                 cannot answer, and the Activation gate would refuse them later
                 with the reason three screens behind. */}
             {readyCount === tools.length && (
-              <Link href={isBrightPathRehearsal() ? "/app/brightpath/build" : "/app/build"} className="oa-btn oa-btn--primary">
+              <Link href={rehearsalHref("/app/build")} className="oa-btn oa-btn--primary">
                 Continue to Agent Factory
                 <ArrowRight size={15} aria-hidden />
               </Link>
@@ -400,6 +403,7 @@ export default function IntegrationsBody() {
       </motion.div>
 
       <ConnectWizard
+        catalog={catalog}
         defId={wizardId}
         organizationId={organizationId}
         real={wizardId ? REAL_TOOL_IDS.has(wizardId) : false}
@@ -407,8 +411,9 @@ export default function IntegrationsBody() {
         onConnected={() => organizationId && void refreshTools(organizationId)}
       />
       <ManageDrawer
+        catalog={catalog}
         defId={manageId}
-        status={manageId ? statusOf(INTEGRATIONS[manageId]) : "connected"}
+        status={manageId ? statusOf(catalog[manageId]) : "connected"}
         neededByAgents={manageId ? toolByKey.get(manageId)?.neededByAgents ?? [] : []}
         onClose={() => setManageId(null)}
       />

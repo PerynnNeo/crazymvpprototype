@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/deploy/api.ts — the only place an answer from
  * `/api/runtime/activation` or `/api/runtime/agents` is allowed to become
@@ -866,7 +867,7 @@ const URL_AGENTS = "/api/runtime/agents";
 export async function readChecklist(signal?: AbortSignal): Promise<ChecklistOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_ACTIVATION, {
+    response = await runtimeFetch(URL_ACTIVATION, {
       signal,
       // The gates are re-derived per request precisely so they are current; a
       // cached checklist would put a stale "ready" behind the go-live button.
@@ -904,7 +905,7 @@ export async function readChecklist(signal?: AbortSignal): Promise<ChecklistOutc
 export async function readRoster(signal?: AbortSignal): Promise<RosterOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_AGENTS, {
+    response = await runtimeFetch(URL_AGENTS, {
       signal,
       cache: "no-store",
       headers: { accept: "application/json" },
@@ -960,7 +961,7 @@ export async function goLive(
 ): Promise<GoLiveOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_ACTIVATION, {
+    response = await runtimeFetch(URL_ACTIVATION, {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },

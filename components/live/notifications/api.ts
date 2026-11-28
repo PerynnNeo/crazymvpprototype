@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/notifications/api.ts — reading the attention list from the
  * browser, without trusting it (ROLE_C_PLAN M7).
@@ -324,7 +325,7 @@ export async function fetchNotifications(
 ): Promise<NotificationSnapshot> {
   let response: Response;
   try {
-    response = await fetch(NOTIFICATIONS_URL, {
+    response = await runtimeFetch(NOTIFICATIONS_URL, {
       signal,
       // The stores are the truth and they move under us. A cached attention list
       // is a list that still says an approval is waiting after it was decided.

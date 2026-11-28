@@ -26,7 +26,7 @@
  * is where that is written down rather than discovered.
  */
 
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import { Activity, ArrowRight } from "lucide-react";
 import type { RiskLevel } from "@/lib/plan/types";
 import { activityRows } from "./read-model";

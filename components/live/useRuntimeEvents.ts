@@ -61,6 +61,7 @@ import { useEffect, useMemo, useState } from "react";
 /* Type-only, and therefore erased before any bundler sees it: the route is the
    emitter and owns the vocabulary, so importing the union from it is what makes
    the list below provably complete rather than a copy that can rot. */
+import { harborlineRuntimeRequested, HARBORLINE_RUNTIME_EVENT } from "@/lib/demo/harborline-runtime-client";
 import type { RuntimeTopic } from "@/app/api/runtime/events/route";
 
 export type { RuntimeTopic };
@@ -128,6 +129,7 @@ export type RuntimeEventsStatus =
 /** What is actually moving the revision right now. */
 export type RuntimeEventsTransport =
   | "stream"
+  | "local"
   | "poll"
   /** Nothing: disabled by the caller, or this tab is in the background. */
   | "none";
@@ -292,6 +294,12 @@ export function useRuntimeEvents(
       return;
     }
 
+    if (harborlineRuntimeRequested()) {
+      setState(prev => ({ ...prev, status: "live", transport: "local", detail: "Watching this workspace for changes." }));
+      const onChange = () => setState(prev => ({ ...prev, revision: prev.revision + 1, changedAt: new Date() }));
+      window.addEventListener(HARBORLINE_RUNTIME_EVENT, onChange);
+      return () => window.removeEventListener(HARBORLINE_RUNTIME_EVENT, onChange);
+    }
     const wanted = new Set(key.split(","));
 
     /* ── Everything this connection owns ──

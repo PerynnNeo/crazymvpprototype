@@ -58,7 +58,7 @@
  */
 
 import { memo, useCallback, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import {
   AlertTriangle,
   CheckCircle2,

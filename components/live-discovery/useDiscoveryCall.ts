@@ -65,6 +65,6 @@ export function useDiscoveryCall({ draft, onDraft }: { draft: LiveDraft; onDraft
 
   const focusField = (field: LiveField, selectedStep?: string) => sendContext(selectedStep && field === "workflow_steps"
     ? "The owner selected this workflow step on screen: " + selectedStep.slice(0, 350)
-    : `The owner is looking at the ${field} field. Its saved value is: ${latest.current.fields[field].slice(0, 350) || "(empty)"}`);
+    : `The owner is looking at the ${field} field. Its saved value is: ${latest.current.fields[field]?.slice(0, 350) || "(empty)"}`);
   return { ...call, start, focusField };
 }

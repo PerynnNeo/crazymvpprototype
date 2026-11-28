@@ -20,7 +20,6 @@ import {
 import { useDemoStore } from "@/lib/mock/store";
 import { useAutopilot } from "@/lib/mock/autopilot";
 import { endBrightPathRehearsal, isBrightPathRehearsal, isBakehouseRehearsal, isHarborlineRehearsal, rehearsalEntry } from "@/lib/demo/brightpath-client";
-import { invoiceProgress } from "@/lib/demo/harborline-navigation";
 import type { ShellLane } from "@/components/live/route-lane";
 import {
   PROGRESS_PHASES,
@@ -77,7 +76,7 @@ export default function TopBar({
     };
   }, [menuOpen]);
 
-  const phases = harborline ? invoiceProgress : PROGRESS_PHASES;
+  const phases = PROGRESS_PHASES;
   const activePhase = ready ? phases.find((p) => phaseStatus(p, journey) === "active") ?? phases[phases.length - 1] : phases[0];
 
   return (
@@ -94,7 +93,7 @@ export default function TopBar({
       </button>}
 
       <span className={styles.phaseLabel}>
-        Phase: <strong style={{ color: "var(--oa-ink)" }}>{activePhase.label}</strong>
+        Phase: <strong style={{ color: "var(--oa-ink)" }}>{harborline && journey === "active_workspace" ? "Operate" : activePhase.label}</strong>
       </span>
 
       <span className={styles.autosave}>
@@ -107,7 +106,7 @@ export default function TopBar({
         {/* Same rule as the sidebar footer: the chrome may only claim the lane
             the screen was actually resolved to. A refused lane gets no badge —
             the page itself is explaining that neither screen was chosen. */}
-          {lane === "demo" && <span className="oa-demo-badge">{bakery || harborline ? "Sandbox" : rehearsal ? "BrightPath rehearsal" : "Demo workspace"}</span>}
+          {lane === "demo" && <span className="oa-demo-badge">{harborline && journey === "active_workspace" ? "Isolated workspace" : bakery || harborline ? "Sandbox" : rehearsal ? "BrightPath rehearsal" : "Demo workspace"}</span>}
         {lane === "live" && <span className="oa-tag oa-tag--amber">Your workspace</span>}
 
         <Link

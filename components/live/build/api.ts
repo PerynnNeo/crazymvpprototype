@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/build/api.ts — the only place an answer from
  * `/api/runtime/build` is allowed to become something the Agent Factory renders,
@@ -381,7 +382,7 @@ const URL_AGENTS = "/api/runtime/agents";
 export async function fetchBuildStatus(signal?: AbortSignal): Promise<StatusOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_BUILD, {
+    response = await runtimeFetch(URL_BUILD, {
       signal,
       // The job store changes whenever anyone builds — here, on /app/pipeline,
       // or by curl. A cached read of this endpoint is a lie with a timestamp.
@@ -459,7 +460,7 @@ export async function fetchBuildStatus(signal?: AbortSignal): Promise<StatusOutc
 export async function fetchPlanSource(signal?: AbortSignal): Promise<SourceOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_AGENTS, {
+    response = await runtimeFetch(URL_AGENTS, {
       signal,
       cache: "no-store",
       headers: { accept: "application/json" },
@@ -516,7 +517,7 @@ export async function runBuild(
 ): Promise<RunOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_BUILD, {
+    response = await runtimeFetch(URL_BUILD, {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },

@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/sandbox/api.ts — the only place an answer from
  * `/api/runtime/sandbox` is allowed to become something the Sandbox screen
@@ -454,7 +455,7 @@ const URL_AGENTS = "/api/runtime/agents";
 export async function fetchLibrary(signal?: AbortSignal): Promise<LibraryOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_SANDBOX, {
+    response = await runtimeFetch(URL_SANDBOX, {
       signal,
       // The library is derived from the plan the runtime holds, and an ingest
       // in another tab changes it. A cached read here is a list of tests about
@@ -514,7 +515,7 @@ export async function fetchLibrary(signal?: AbortSignal): Promise<LibraryOutcome
 export async function fetchPlanSource(signal?: AbortSignal): Promise<SourceOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_AGENTS, {
+    response = await runtimeFetch(URL_AGENTS, {
       signal,
       cache: "no-store",
       headers: { accept: "application/json" },
@@ -563,7 +564,7 @@ export async function fetchPlanSource(signal?: AbortSignal): Promise<SourceOutco
 export async function runSuite(signal?: AbortSignal): Promise<VerdictOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_SANDBOX, {
+    response = await runtimeFetch(URL_SANDBOX, {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },
@@ -631,7 +632,7 @@ export async function runOneScenario(
 ): Promise<ScenarioOutcome> {
   let response: Response;
   try {
-    response = await fetch(URL_SANDBOX, {
+    response = await runtimeFetch(URL_SANDBOX, {
       method: "POST",
       signal,
       headers: { "content-type": "application/json", accept: "application/json" },

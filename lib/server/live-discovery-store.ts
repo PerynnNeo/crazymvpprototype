@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import { emptyLiveDraft, LIVE_FIELDS, type LiveDraft, type LiveField } from "../live-discovery";
+import { COMPANY_SETUP_FIELDS, emptyLiveDraft, LIVE_FIELDS, WORKFLOW_FIELDS, type LiveDraft, type LiveField } from "../live-discovery";
 import { getSupabaseAdmin } from "./supabase";
 
 const COOKIE_NAME = "oriant_discovery_guest";
@@ -90,7 +90,9 @@ function unseal(token: string, value: Envelope): Document {
     const cipher = createDecipheriv("aes-256-gcm", Buffer.from(token, "hex"), Buffer.from(value.iv, "base64"));
     cipher.setAuthTag(Buffer.from(value.tag, "base64"));
     const bytes = Buffer.concat([cipher.update(Buffer.from(value.ciphertext, "base64")), cipher.final()]);
-    return JSON.parse(bytes.toString("utf8")) as Document;
+    const doc = JSON.parse(bytes.toString("utf8")) as Document;
+    doc.draft = emptyLiveDraft(doc.draft);
+    return doc;
   } catch {
     throw new LiveDraftError(503, "Oriant could not open your saved discovery draft.");
   }
@@ -210,7 +212,9 @@ export function parseLiveDraftPatch(value: unknown): LiveDraftPatch {
 
 export async function updateLiveDraft(request: Request, patch: LiveDraftPatch) {
   const digest = createHash("sha256").update(JSON.stringify([
-    patch.baseRevision, ...LIVE_FIELDS.map(field => patch.changes[field] ?? null),
+    // Preserve operation receipts already issued before setup fields were added.
+    patch.baseRevision, ...WORKFLOW_FIELDS.map(field => patch.changes[field] ?? null),
+    ...COMPANY_SETUP_FIELDS.filter(field => patch.changes[field] !== undefined).map(field => [field, patch.changes[field]]),
   ])).digest("hex");
   return modify(request, (record) => {
     const { doc } = record;

@@ -44,6 +44,7 @@
  * the evidence.
  */
 
+import { getUser } from "@/lib/plan/users";
 import { Target } from "lucide-react";
 import type { OutcomeMetric, PlanOutcomeFacts, WorkspacePlanFacts } from "./plan-facts";
 import { attributions, directionLabel, readMetric } from "./read-model";
@@ -155,7 +156,7 @@ function OutcomeCard({
             {outcome.priority} priority
           </span>
         </div>
-        <p className="oa-sub">Owned by {outcome.owner}</p>
+        <p className="oa-sub">Owned by {getUser(outcome.owner)?.name ?? outcome.owner}</p>
       </div>
 
       {outcome.metrics.length === 0 ? (

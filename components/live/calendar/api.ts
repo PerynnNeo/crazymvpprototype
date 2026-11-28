@@ -1,3 +1,4 @@
+import { runtimeFetch } from "@/lib/demo/harborline-runtime-client";
 /**
  * components/live/calendar/api.ts — the only place `/api/runtime/calendar`
  * becomes a fact this screen will draw (ROLE_C_PLAN M6).
@@ -406,7 +407,7 @@ export async function fetchCalendar(
 
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await runtimeFetch(url, {
       signal,
       cache: "no-store",
       headers: { accept: "application/json" },

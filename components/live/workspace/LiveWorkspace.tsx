@@ -69,7 +69,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
+import { isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import { AlertTriangle, LayoutGrid, RefreshCw } from "lucide-react";
 import { RUNTIME_TOPICS, useRuntimeEvents } from "@/components/live/useRuntimeEvents";
 import type { WorkspacePlanFacts } from "./plan-facts";
@@ -347,8 +348,7 @@ export default function LiveWorkspace({
             Your workforce, <span className="oa-serif">live</span>
           </h1>
           <p className="oa-lead">
-            Everything here is your own workforce — the same schedules, approvals
-            and runs your agents are working from. None of it is sample data.
+            See what your agents have run, which decisions need you, and how your workforce is performing.
           </p>
         </div>
 
@@ -506,10 +506,9 @@ export default function LiveWorkspace({
 
       <p className={styles.footNote}>
         Plan version {plan.planVersion}, approved {plan.approvedAt}.{" "}
-        <Link href="/app/workspace?live=0" className={styles.inlineLink}>
+        {!isHarborlineRehearsal() && <Link href="/app/workspace?live=0" className={styles.inlineLink}>
           See the sample workspace instead
-        </Link>
-        .
+        </Link>}
       </p>
     </main>
   );

@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { rehearsalFetch } from "@/lib/demo/brightpath-client";
-import type { LiveDraft, LiveField } from "@/lib/live-discovery";
+import { COMPANY_OPENING, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 
 type Exchange = { question: string; answer: string; notes: Partial<Record<LiveField, string>> };
 const exchanges: Exchange[] = [
   {
-    question: "What’s one job your team keeps doing by hand?",
+    question: COMPANY_OPENING,
     answer: "I’m Sarah. BrightPath has 18 people doing home maintenance in Singapore. We handle about 650 requests a month. When a serious complaint comes in, I’m chasing three teams just to find out what happened.",
     notes: { company_name: "BrightPath Home Services", company_intro: "Residential maintenance and recurring service plans in Singapore.", team_size: "18", repetitive_task: "Coordinate serious complaints across Customer Care, Field Operations and Finance." },
   },

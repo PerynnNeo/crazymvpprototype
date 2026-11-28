@@ -28,7 +28,7 @@ const recoveryQuestions = (recovery.designQuestions ?? []).map(q => ({
 
 function initialRehearsal(): Rehearsal {
   return { sessionId: crypto.randomUUID(), draft: emptyLiveDraft(), report: null, agents: [], answers: {},
-    planApprovedAt: null, connectedTools: RECOMMENDED_APP_IDS.filter(tool => tool !== APP.gmail) };
+    planApprovedAt: null, connectedTools: isHarborlineRehearsal() ? [APP.googleDrive] : RECOMMENDED_APP_IDS.filter(tool => tool !== APP.gmail) };
 }
 
 const templates: AgentTemplate[] = LIBRARY_ORDER.filter(id => AGENT_LIBRARY[id].source === "preset").map(id => {
@@ -235,9 +235,11 @@ function route(state: Rehearsal, path: string[], method: string, body: Body): Re
     }
   }
   if (area === "integrations" && id === plan.organization_id && state.planApprovedAt) {
-    const tools = RECOMMENDED_APP_IDS.map(toolKey => ({ toolKey,
+    // Finance shares its read-only paid-invoice ledger through the approved Drive folder.
+    const connections = isHarborlineRehearsal() ? [APP.gmail, APP.googleDrive] : RECOMMENDED_APP_IDS;
+    const tools = connections.map(toolKey => ({ toolKey,
       status: state.connectedTools.includes(toolKey) ? "connected" : "not_connected", provider: "rehearsal",
-      neededByAgents: state.agents.filter(a => a.required_tools?.includes(toolKey)).map(a => AGENT_LIBRARY[a.agent_key]?.name ?? (company && workflowAgents(company).find(b => b.agentKey === a.agent_key)?.name)),
+      neededByAgents: state.agents.filter(a => isHarborlineRehearsal() || a.required_tools?.includes(toolKey)).map(a => AGENT_LIBRARY[a.agent_key]?.name ?? (company && workflowAgents(company).find(b => b.agentKey === a.agent_key)?.name)),
     })).filter(tool => tool.neededByAgents.length);
     if (!action && method === "GET") return Response.json({ plan, tools });
     if (tools.some(tool => tool.toolKey === action) && path[3] === "connect" && method === "POST") {
@@ -255,6 +257,7 @@ export function respondToRehearsal(input: string, init?: RequestInit): Response 
   const stateKey = rehearsalStateKey();
   const raw = sessionStorage.getItem(stateKey);
   const state: Rehearsal = raw ? JSON.parse(raw) : initialRehearsal();
+  state.draft = emptyLiveDraft(state.draft);
   // Preserve the same workspace when reopening earlier versions of the presentation.
   if (isHarborlineRehearsal()) {
     for (const agent of state.agents) {

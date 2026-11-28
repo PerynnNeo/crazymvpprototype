@@ -52,7 +52,7 @@
  * shape and it hid the one case with an action attached behind the one without.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/live/RuntimeLink";
 import {
   AlertTriangle,
   CalendarDays,
