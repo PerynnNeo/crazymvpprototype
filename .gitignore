@@ -11,3 +11,26 @@ next-env.d.ts
 .DS_Store
 .next-verify
 .next-uiverify
+
+# Keep video recordings on the device where they were made.
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[mM][oO][vV]
+*.[wW][eE][bB][mM]
+*.[mM][kK][vV]
+*.[aA][vV][iI]
+*.[wW][mM][vV]
+*.[mM][pP][gG]
+*.[mM][pP][eE][gG]
+*.[mM]2[vV]
+*.[mM]2[tT][sS]
+*.[mM][tT][sS]
+*.[oO][gG][vV]
+*.3[gG][pP]
+*.3[gG]2
+*.[fF][lL][vV]
+*.[vV][oO][bB]
+*.[aA][sS][fF]
+*.[hH][eE][vV][cC]
+*.[hH]264
+*.[hH]265

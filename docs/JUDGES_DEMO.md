@@ -2,7 +2,7 @@
 
 **Full product journey · 4:34**
 
-[Watch the full product demo](media/oriant-full-workforce-demo.mp4) · [English captions](media/oriant-full-workforce-demo.en.srt)
+[English captions](media/oriant-full-workforce-demo.en.srt)
 
 To walk through the same company in Oriant, open the app at `/app/onboarding?demo=harborline`.
 
