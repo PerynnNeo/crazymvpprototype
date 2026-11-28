@@ -1,6 +1,6 @@
 # The 4:52 order
 
-**Oriant product demo for hackathon judges · 1:51**
+**Oriant product demo for hackathon judges · 1:54**
 
 Maya owns Sunrise Bakehouse. Cedar Studio wants breakfast boxes for a Saturday shoot. The order, production board and ledger run in an isolated workspace. Both calls in this cut contain genuine GPT Live responses to Maya’s prerecorded lines. Editing condenses the conversations. The final click records Maya’s decision in the sandbox outbox.
 
@@ -22,7 +22,7 @@ Move to the company-discovery screen and place the call.
 
 Oriant turns the way an owner works into a team of AI agents. Maya starts by calling Oriant.
 
-## 0:17–0:45 · First call · learn the bakery
+## 0:17–0:48 · First call · learn the bakery
 
 Let the recorded voices play. Show the changing captions and captured company notes.
 
@@ -40,9 +40,9 @@ Oriant can draft a delivery offer, but I approve the wording before any customer
 
 **Oriant**
 
-Thanks. I’ll map that out real quick.
+Got it. I’ve noted your Friday workflow and that you approve all customer wording.
 
-## 0:45–0:53 · From company report to workforce plan
+## 0:48–0:55 · From company report to workforce plan
 
 Maya reviews the written brief and fills the remaining details. Show her approval rule in the company report, approve the report and select the Rush Order Coordinator in Planner.
 
@@ -50,7 +50,7 @@ Maya reviews the written brief and fills the remaining details. Show her approva
 
 Maya checks the company report and opens her workforce plan. There’s one job she wants to design herself: the Rush Order Coordinator.
 
-## 0:53–1:01 · Second call · design the coordinator
+## 0:55–1:03 · Second call · design the coordinator
 
 Open the coordinator from Planner and place its own call. The six questions cover its objective, when it starts, which records it reads, what needs approval, when it should ask for help, and how Maya measures success. This cut stays on the records and the ten-box rule.
 
@@ -58,7 +58,7 @@ Open the coordinator from Planner and place its own call. The six questions cove
 
 In this second GPT Live call, Oriant already knows the bakery. Maya teaches this particular agent what it can promise.
 
-## 1:01–1:28 · Maya’s walk-in rule
+## 1:03–1:30 · Maya’s walk-in rule
 
 Let the agent ask its question. Hold the screen as Maya answers and the knowledge panel updates.
 
@@ -82,7 +82,7 @@ Keep ten boxes back for walk-ins. If the whole order won’t fit, draft a split 
 
 Okay, capturing that.
 
-## 1:28–1:35 · Approve the instructions and build
+## 1:30–1:37 · Approve the instructions and build
 
 Show the saved ten-box reserve. Approve the agent design, approve the workforce, then build the coordinator.
 
@@ -90,7 +90,7 @@ Show the saved ten-box reserve. Approve the agent design, approve the workforce,
 
 Maya reviews the instructions, approves the coordinator, and builds her workforce. Time to try Friday’s order.
 
-## 1:35–1:44 · Check the production board
+## 1:37–1:46 · Check the production board
 
 Open the order and run the capacity check. Keep the ledger and the eight o’clock result together.
 
@@ -98,7 +98,7 @@ Open the order and run the capacity check. Keep the ledger and the eight o’clo
 
 A hundred and fifty boxes will be ready by eight. Sixty are promised to other customers. Maya’s ten for walk-ins leaves eighty for Cedar Studio.
 
-## 1:44–1:51 · Maya approves Cedar’s delivery plan
+## 1:46–1:54 · Maya approves Cedar’s delivery plan
 
 Show the two delivery times and draft. Approve the wording. End on the recorded decision.
 
