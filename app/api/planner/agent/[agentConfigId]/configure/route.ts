@@ -4,6 +4,7 @@ import { withPlannerErrors } from "@/lib/server/planner/http";
 import { PlannerError } from "@/lib/server/planner/errors";
 import { agentConfigs } from "@/lib/server/planner/db";
 import { awaitsDesign, readInterviewCheckpoint } from "@/lib/server/planner/design-call";
+import { requireDesignOwner } from "@/lib/server/planner/design-owner";
 import { isDeepStrictEqual } from "node:util";
 
 /** Personalize a proposed agent: merges arbitrary config fields, marks it configured. */
@@ -18,6 +19,7 @@ export async function POST(
     const agent = await agentConfigs.get(agentConfigId);
     if (!agent) throw new PlannerError(404, "Agent config not found.");
     if (agent.archived_at) throw new PlannerError(404, "This agent has been removed from the plan.");
+    if (agent.agent_type === "custom") await requireDesignOwner(req, agent.workforce_plan_id);
     // A response can be lost after a successful approval. Replaying the same
     // report is safe, while a second tab cannot overwrite the approved text.
     const matchesApproval = (row: typeof agent) => row.status === "configured" && row.agent_type === "custom"

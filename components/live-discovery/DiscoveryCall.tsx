@@ -111,7 +111,7 @@ function ReportView({ report }: { report: CompanyReport }) {
   </section>;
 }
 
-export default function DiscoveryCall({ rehearsal = false }: { rehearsal?: boolean }) {
+export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: { rehearsal?: boolean; bakehouse?: boolean }) {
   const [draft, setDraft] = useState(emptyLiveDraft);
   const latest = useRef(draft);
   const [report, setReport] = useState<ReportResult | null>(null);
@@ -280,8 +280,8 @@ export default function DiscoveryCall({ rehearsal = false }: { rehearsal?: boole
         <Link href="/" aria-label="Oriant home" className={styles.brand}><BrandLogo size={23} /></Link>
         <span className={styles.divider} aria-hidden="true" /><h1>Discovery call</h1>
         <nav className={styles.entryLinks} aria-label="Discovery options">
-          {rehearsal ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit rehearsal <ArrowRight size={15} aria-hidden="true" /></a> : <>
-            <a className={styles.guided} href="/app/onboarding?demo=brightpath">Try BrightPath demo</a>
+          {rehearsal || bakehouse ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit walkthrough <ArrowRight size={15} aria-hidden="true" /></a> : <>
+            <a className={styles.guided} href="/app/onboarding?demo=bakehouse">Try Sunrise Bakehouse</a>
             <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
           </>}
         </nav>
@@ -290,7 +290,7 @@ export default function DiscoveryCall({ rehearsal = false }: { rehearsal?: boole
 
     <div className={styles.workspace}>
       <section className={styles.conversation} aria-label="Call with Oriant">
-        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{rehearsal ? "BrightPath rehearsal · " : ""}{status}</div>
+        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{bakehouse ? "Sunrise Bakehouse · " : rehearsal ? "BrightPath rehearsal · " : ""}{status}</div>
         <div className={styles.orb} data-active={call.status === "connected" && !call.muted} aria-hidden="true">
           <AudioLines className={styles.orbMark} strokeWidth={1.3} />
         </div>

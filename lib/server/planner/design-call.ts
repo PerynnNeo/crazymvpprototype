@@ -10,7 +10,7 @@
  */
 import { aiandJson } from "../providers/aiand";
 import { PlannerError } from "./errors";
-import type { AgentConfigExt, AgentSpec } from "./types";
+import type { AgentConfigExt, AgentDesignTurn, AgentSpec } from "./types";
 import type { CompanyReport } from "../../contracts";
 
 export interface DesignCallQuestion {
@@ -27,6 +27,14 @@ export interface DesignInterviewCheckpoint {
   questions: DesignCallQuestion[];
   round: number;
   revision: string;
+  corrections?: Record<string, string>;
+}
+
+/** Preserve original transcripts while using the owner's latest confirmed wording in the report. */
+export function confirmedDesignAnswers(turns: AgentDesignTurn[], checkpoint: DesignInterviewCheckpoint | null) {
+  return Object.fromEntries(turns.map(turn => [turn.question_id,
+    checkpoint?.corrections?.[turn.question_id] ?? turn.confirmed_answer ?? turn.transcript ?? "",
+  ])) as Record<string, string>;
 }
 
 /** Older custom proposals sometimes start at needs_configuration without a recorded design. */

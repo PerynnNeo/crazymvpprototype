@@ -85,7 +85,7 @@ async function ensureSession(orgId: string, session: OnboardingSession) {
   return upsert.data.id as string;
 }
 
-export async function resolveSessionRecord(db: Db): Promise<{ orgId: string; sessionId: string; externalId: string } | null> {
+export async function resolveSessionRecord(db: Db, { latest = false } = {}): Promise<{ orgId: string; sessionId: string; externalId: string } | null> {
   if (!supabaseLive()) return null;
   const supabase = getSupabaseAdmin();
   if (!supabase) return null;
@@ -98,7 +98,7 @@ export async function resolveSessionRecord(db: Db): Promise<{ orgId: string; ses
   if (org.error || !org.data?.id) return null;
 
   const activeExternalId = db.onboarding.activeSessionId;
-  if (activeExternalId) {
+  if (activeExternalId && !latest) {
     const session = await supabase
       .from("onboarding_sessions")
       .select("id, external_id")
@@ -115,19 +115,19 @@ export async function resolveSessionRecord(db: Db): Promise<{ orgId: string; ses
     }
   }
 
-  const latest = await supabase
+  const latestSession = await supabase
     .from("onboarding_sessions")
     .select("id, external_id")
     .eq("organization_id", org.data.id)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (latest.error || !latest.data?.id) return null;
+  if (latestSession.error || !latestSession.data?.id) return null;
 
   return {
     orgId: org.data.id as string,
-    sessionId: latest.data.id as string,
-    externalId: latest.data.external_id as string,
+    sessionId: latestSession.data.id as string,
+    externalId: latestSession.data.external_id as string,
   };
 }
 

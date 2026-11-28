@@ -139,7 +139,7 @@ function PlanSummary({ costByAgentKey }: { costByAgentKey: Map<string, number> }
         <p className={styles.insPanelTitle}>Estimated cost</p>
         <p className={styles.insPanelBody}>
           {money(totalMonthly)}/mo across all agents{isBrightPathRehearsal()
-            ? " in the prepared BrightPath scenario." : ", based on usage estimates from your company report."}
+            ? " in this workforce estimate." : ", based on usage estimates from your company report."}
         </p>
       </div>
     </>

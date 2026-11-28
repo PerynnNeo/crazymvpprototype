@@ -11,7 +11,7 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
-import { isBrightPathRehearsal, REHEARSAL_JOURNEY, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isBrightPathRehearsal, rehearsalJourneyKey, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { useAutopilot } from "@/lib/mock/autopilot";
 import { guardRoute, atLeast, isJourneyState } from "@/lib/mock/state-machine";
 import {
@@ -110,7 +110,7 @@ function WorkspaceShell({
      than ranked. The subscription keeps the copy current from then on,
      including Reset Demo, which persists "not_started" like any other step. */
   useEffect(() => {
-    const journeyKey = isBrightPathRehearsal() ? REHEARSAL_JOURNEY : JOURNEY_STORAGE_KEY;
+    const journeyKey = isBrightPathRehearsal() ? rehearsalJourneyKey() : JOURNEY_STORAGE_KEY;
     try {
       const saved = sessionStorage.getItem(journeyKey);
       if (isJourneyState(saved) && !atLeast(useDemoStore.getState().journey, saved)) {

@@ -35,7 +35,16 @@ export class LiveDraftError extends Error {
 export function requireSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (origin === new URL(request.url).origin) return;
-  if (!origin && request.headers.get("sec-fetch-site") === "same-origin") return;
+  if (request.headers.get("sec-fetch-site") === "same-origin") {
+    if (!origin) return;
+    // Next can construct request.url from its server bind hostname. Behind a
+    // proxy or on loopback that can differ from the browser's real origin.
+    try {
+      const browser = new URL(origin);
+      if (browser.origin === origin && browser.host === request.headers.get("host") &&
+          ["http:", "https:"].includes(browser.protocol)) return;
+    } catch { /* Invalid or opaque origin. */ }
+  }
   throw new LiveDraftError(403, "Open Oriant to make changes to your discovery session.");
 }
 

@@ -2,8 +2,9 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { withPlannerErrors } from "@/lib/server/planner/http";
 import { PlannerError } from "@/lib/server/planner/errors";
-import { agentConfigs, agentDesignSessions, agentDesignTurns, workforcePlans } from "@/lib/server/planner/db";
-import { awaitsDesign, proposeClarifyingQuestions, readInterviewCheckpoint, synthesizeAgentSpec } from "@/lib/server/planner/design-call";
+import { agentConfigs, agentDesignSessions, agentDesignTurns } from "@/lib/server/planner/db";
+import { awaitsDesign, confirmedDesignAnswers, proposeClarifyingQuestions, readInterviewCheckpoint, synthesizeAgentSpec } from "@/lib/server/planner/design-call";
+import { requireDesignOwner } from "@/lib/server/planner/design-owner";
 
 interface ClarifyBody {
   sessionId: string;
@@ -27,6 +28,7 @@ export async function POST(
 
     const agent = await agentConfigs.get(agentConfigId);
     if (!agent || agent.archived_at) throw new PlannerError(404, "Agent config not found.");
+    const { plan } = await requireDesignOwner(req, agent.workforce_plan_id);
     const checkpoint = readInterviewCheckpoint(agent.config);
     if (checkpoint && checkpoint.sessionId !== session.id) {
       throw new PlannerError(409, "Another interview is active for this agent. Reopen it to continue.");
@@ -45,17 +47,13 @@ export async function POST(
     const rawTurns = await agentDesignTurns.listBySession(body.sessionId);
     if (rawTurns.length === 0) throw new PlannerError(400, "No answers submitted yet.");
 
-    const turns = rawTurns.map((t) => ({
-      questionId: t.question_id,
-      answer: t.confirmed_answer ?? t.transcript ?? "",
-    }));
+    const turns = Object.entries(confirmedDesignAnswers(rawTurns, checkpoint)).map(([questionId, answer]) => ({ questionId, answer }));
     const answered = new Set(turns.map(t => t.questionId));
     const pending = checkpoint?.questions.filter(q => !answered.has(q.id));
     if (pending?.length) return NextResponse.json({ done: false, sessionId: session.id, questions: pending });
 
     // Best-effort name lookup, same as /start — not required for clarification to work.
     let agentName = agent.agent_key;
-    const plan = await workforcePlans.get(agent.workforce_plan_id);
     const agents = (plan?.plan as { agents?: unknown[] } | null)?.agents;
     const proposal = Array.isArray(agents)
       ? (agents.find((a) => (a as { agentKey?: string }).agentKey === agent.agent_key) as
@@ -94,6 +92,7 @@ export async function POST(
     });
     const updated = await agentConfigs.updateDesign(agent, checkpoint?.revision, {
       config: { ...agent.config, designInterview: {
+        ...checkpoint,
         sessionId: session.id, questions: [...(checkpoint?.questions ?? []), ...followups],
         round: 1, revision: crypto.randomUUID(),
       } },

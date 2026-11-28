@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, ClipboardList, Mic, Pencil, Square, Volume2, VolumeX } from "lucide-react";
-import { rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { AudioLines, Check, ClipboardList, Keyboard, Mic, MicOff, Pencil, Phone, PhoneOff } from "lucide-react";
+import { isBakehouseRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { useDemoStore } from "@/lib/mock/store";
 import type { PlanAgent } from "@/lib/mock/types";
-import type { DesignCallQuestion } from "@/lib/server/planner/design-call";
-import { useBrowserSpeechCapture } from "../ui/useBrowserSpeechCapture";
+import { useLiveCall } from "@/components/live-discovery/useLiveCall";
+import { suggestWalkInReserve } from "@/lib/demo/bakehouse";
+import { agentDesignTool, type InterviewQuestion as Question, type InterviewSession as Session } from "./agentDesignTool";
 import AgentKnowledgePanel from "./AgentKnowledgePanel";
 import styles from "./agents.module.css";
 
-type Question = DesignCallQuestion & { demoAnswer?: string };
-type Session = { sessionId: string; questions: Question[]; answers: Record<string, string> };
 type Spec = Record<string, string | Record<string, string>>;
 type Clarification = { done: true; agent: { config: Record<string, unknown> } } | { done: false; questions: Question[] };
 
@@ -34,76 +33,45 @@ function readSpec(config?: Record<string, unknown>): Spec {
   return result;
 }
 
-async function post<T>(path: string, payload?: object): Promise<T> {
+async function post<T>(path: string, payload?: object, signal?: AbortSignal): Promise<T> {
   const response = await rehearsalFetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload ?? {}),
+    body: JSON.stringify(payload ?? {}), signal,
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error ?? "Couldn’t save the interview. Try again.");
   return body as T;
 }
 
-function speak(text: string) {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "en-US";
-  window.speechSynthesis.speak(utterance);
-}
-
-function AnswerCard({ question, busy, readAloud, confirm }: {
-  question: Question;
-  busy: boolean;
-  readAloud: boolean;
-  confirm: (answer: string, source: "typed" | "voice") => void;
+function AnswerCard({ question, busy, confirm }: {
+  question: Question; busy: boolean; confirm: (answer: string) => void;
 }) {
   const [answer, setAnswer] = useState("");
-  const [source, setSource] = useState<"typed" | "voice">("typed");
-  const voice = useBrowserSpeechCapture({ onFinalTranscript: value => {
-    setAnswer(value);
-    setSource("voice");
-  } });
-  const capturing = voice.listening || voice.processing;
-  useEffect(() => {
-    if (readAloud) speak(question.question);
-    return () => window.speechSynthesis?.cancel();
-  }, [question.question, readAloud]);
   return <>
     <h2 className="oa-h2">{question.question}</h2>
     {question.reason && <p className="oa-sub">{question.reason}</p>}
-    <label className={styles.answerLabel}>
-      Your answer
-      <textarea className="oa-textarea" rows={4} value={capturing ? voice.transcript || answer : answer}
-        placeholder={question.helperText || "Describe how this works on your team."}
-        disabled={capturing || busy} onChange={e => { setAnswer(e.target.value); setSource("typed"); }} />
+    <label className={styles.answerLabel}>Your answer
+      <textarea className="oa-textarea" rows={4} value={answer} placeholder={question.helperText || "Describe how this works on your team."}
+        disabled={busy} onChange={e => setAnswer(e.target.value)} />
     </label>
     <div className="oa-cluster">
-      {question.demoAnswer ? <button type="button" className="oa-btn oa-btn--soft" disabled={busy}
-        onClick={() => {
-          const sample = question.demoAnswer!;
-          setAnswer(sample); setSource("typed");
-          if (readAloud) speak(sample);
-        }}>Use prepared answer</button>
-        : voice.supported && <button type="button" className="oa-btn oa-btn--soft" disabled={busy || voice.processing}
-          onClick={() => { window.speechSynthesis?.cancel(); if (voice.listening) voice.stop(); else voice.start(); }}>
-          {voice.listening ? <Square size={15} /> : <Mic size={15} />}
-          {voice.processing ? "Transcribing…" : voice.listening ? "Finish recording" : "Record answer"}
-        </button>}
-      <button type="button" className="oa-btn oa-btn--primary" disabled={busy || capturing || !answer.trim()}
-        onClick={() => { window.speechSynthesis?.cancel(); confirm(answer.trim(), source); }}><Check size={15} />{busy ? "Saving…" : "Confirm answer"}</button>
+      {question.demoAnswer && <button type="button" className="oa-btn oa-btn--soft" disabled={busy}
+        onClick={() => setAnswer(question.demoAnswer!)}>Use prepared answer</button>}
+      <button type="button" className="oa-btn oa-btn--primary" disabled={busy || !answer.trim()}
+        onClick={() => confirm(answer.trim())}><Check size={15} />{busy ? "Saving…" : "Confirm answer"}</button>
     </div>
-    {voice.error && <p role="status" className="oa-sub">{voice.error}</p>}
   </>;
 }
 
-function Report({ agentId, initial, readOnly, saving, saveError, onApprove }: {
+function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requireReserve, approvedReserve }: {
   agentId: string; initial: Spec; readOnly: boolean; saving: boolean; saveError: string | null;
   onApprove: (values: Record<string, unknown>) => Promise<void>;
+  requireReserve: boolean; approvedReserve?: number;
 }) {
   const key = `oriant-design-report:${agentId}`;
   const original = JSON.stringify(initial);
   const [saved, setSaved] = useState(initial);
+  const [reserveOverride, setReserveOverride] = useState<string | null>(null);
   const [edit, setEdit] = useState<Spec | null>(null);
   useEffect(() => {
     try {
@@ -111,18 +79,26 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove }: {
       const raw = sessionStorage.getItem(key);
       if (raw) {
         const stored = JSON.parse(raw);
-        if (stored.original === original) setSaved(readSpec({ spec: stored.spec }));
+        if (stored.original === original) {
+          setSaved(readSpec({ spec: stored.spec }));
+          if (typeof stored.reserve === "string") setReserveOverride(stored.reserve);
+        }
       }
     } catch { /* Storage is optional. Approval still persists to the plan. */ }
   }, [key, original, readOnly]);
   const values = edit ?? (readOnly ? initial : saved);
+  const reserve = reserveOverride ?? String(approvedReserve ?? (requireReserve ? suggestWalkInReserve(values) : null) ?? "");
+  const validReserve = /^\d+$/.test(reserve) && Number.isSafeInteger(Number(reserve));
+  function cache(spec: Spec, value: string | null) {
+    try { sessionStorage.setItem(key, JSON.stringify({ original, spec, reserve: value })); } catch { /* Optional draft cache. */ }
+  }
   const rows = Object.entries(values).flatMap(([field, value]) =>
     typeof value === "string" ? [{ field, nested: false, value }] :
       Object.entries(value).map(([note, text]) => ({ field: note, nested: true, value: text })));
   const saveEdits = () => {
     if (!edit) return;
     setSaved(edit);
-    try { sessionStorage.setItem(key, JSON.stringify({ original, spec: edit })); } catch { /* Optional draft cache. */ }
+    cache(edit, reserveOverride);
     setEdit(null);
   };
   return <article className={`oa-card ${styles.paper} ${styles.reportWidth}`}>
@@ -137,11 +113,20 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove }: {
         onChange={event => setEdit(nested ? { ...edit, notes: { ...(edit.notes as Record<string, string>), [field]: event.target.value } }
           : { ...edit, [field]: event.target.value })} /> : <p>{value}</p>}
     </section>)}
+    {requireReserve && <section className={styles.reportField}>
+      <label className={styles.answerLabel}>Boxes to hold for walk-ins
+        <input type="number" inputMode="numeric" min={0} step={1} className="oa-input"
+          value={reserve} readOnly={readOnly} disabled={saving}
+          onChange={e => { setReserveOverride(e.target.value); cache(saved, e.target.value); }} />
+      </label>
+      <p className="oa-sub">The coordinator keeps this many boxes on the shelf. You approve any split delivery.</p>
+    </section>}
     {saveError && <p role="alert" className="oa-sub">{saveError}</p>}
     {!readOnly && <div className="oa-cluster">{edit ? <>
       <button type="button" className="oa-btn oa-btn--ghost" onClick={() => setEdit(null)}>Cancel</button>
       <button type="button" className="oa-btn oa-btn--primary" disabled={rows.some(row => !row.value.trim())} onClick={saveEdits}>Save edits</button>
-    </> : <button type="button" className="oa-btn oa-btn--primary" disabled={saving || !rows.length} onClick={() => void onApprove({ spec: saved })}>
+    </> : <button type="button" className="oa-btn oa-btn--primary" disabled={saving || !rows.length || (requireReserve && !validReserve)} onClick={() => void onApprove(requireReserve
+      ? { spec: saved, orderPolicy: { walkInReserve: Number(reserve), ownerApprovesSplit: true } } : { spec: saved })}>
       <Check size={16} />{saving ? "Approving…" : "Approve custom agent design"}
     </button>}</div>}
   </article>;
@@ -154,11 +139,7 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [readAloud, setReadAloud] = useState(false);
-  const [canSpeak, setCanSpeak] = useState(false);
-  useEffect(() => {
-    setCanSpeak("speechSynthesis" in window && "SpeechSynthesisUtterance" in window);
-  }, []);
+  const call = useLiveCall();
   const base = `/api/planner/agent/${encodeURIComponent(agentId)}/design-call`;
   const current = session?.questions.find(q => !session.answers[q.id]);
   const run = async (action: () => Promise<void>) => {
@@ -166,13 +147,41 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
     try { await action(); } catch (e) { setError(e instanceof Error ? e.message : "Couldn’t update the interview."); }
     finally { setBusy(false); }
   };
-  const start = () => run(async () => {
-    const data = await post<Session>(`${base}/start`);
-    setSession({ ...data, answers: data.answers ?? {} });
-  });
-  const confirm = (answer: string, source: "typed" | "voice") => run(async () => {
+  const openSession = async (signal?: AbortSignal) => {
+    const data = await post<Session>(`${base}/start`, undefined, signal);
+    const opened = { ...data, answers: data.answers ?? {} };
+    if (!signal?.aborted) setSession(opened);
+    return opened;
+  };
+  const connect = () => {
+    setError("");
+    void call.start(async bridge => {
+      const opened = await openSession(bridge.signal);
+      if (!bridge.current()) throw new Error("Call ended.");
+      const tools = agentDesignTool(opened, {
+        send: bridge.send, warn: bridge.warn,
+        save: (questionId, answer, previousAnswer) => post(`${base}/turn`, {
+          sessionId: opened.sessionId, questionId, answer, previousAnswer, source: "voice",
+        }, AbortSignal.any([bridge.signal, AbortSignal.timeout(8000)])),
+        publish: value => { if (bridge.current()) setSession(value); },
+      });
+      return { tools, async negotiate(sdp, signal) {
+        const companyRule = agent.realConfig?.companyApprovalRule;
+        const presentation = opened.questions.some(q => q.demoAnswer)
+          ? { answers: opened.answers, companyRule: typeof companyRule === "string" ? companyRule : undefined } : undefined;
+        const response = await fetch(`${base}/live`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal,
+          body: JSON.stringify({ sdp, sessionId: opened.sessionId, presentation }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.sdp) throw new Error(result.error || "Could not connect the design call.");
+        return result.sdp;
+      } };
+    });
+  };
+  const confirm = (answer: string) => run(async () => {
     if (!session || !current) return;
-    await post(`${base}/turn`, { sessionId: session.sessionId, questionId: current.id, answer, source });
+    await post(`${base}/turn`, { sessionId: session.sessionId, questionId: current.id, answer, source: "typed" });
     setSession({ ...session, answers: { ...session.answers, [current.id]: answer } });
   });
   const prepare = () => run(async () => {
@@ -195,7 +204,9 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
     </section>;
   }
   if (hasReport && (agent.status !== "needs_information" || readOnly)) {
-    return <Report agentId={agentId} initial={initialSpec} readOnly={readOnly}
+    const policy = agent.realConfig?.orderPolicy as { walkInReserve?: number } | undefined;
+    return <Report requireReserve={isBakehouseRehearsal() && agent.agentId === "rush-order-coordinator"}
+      approvedReserve={policy?.walkInReserve} agentId={agentId} initial={initialSpec} readOnly={readOnly}
       saving={saving} saveError={saveError} onApprove={onApprove} />;
   }
   const proposal = agent.realConfig?.designProposal as { whyCustom?: string; missingInformation?: string[] } | undefined;
@@ -206,16 +217,25 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
   return <div className={styles.layout}>
     <section className={`oa-card ${styles.paper}`} aria-label="Agent design interview">
       <p className="oa-micro">{session ? "Agent design interview" : "Custom agent proposal"}</p>
-      {session ? <>
+      {call.status !== "idle" ? <div className={styles.liveDesign} aria-label="Live agent design call">
+        <span className={styles.liveOrb} data-speaking={call.status === "connected" && !call.muted}><AudioLines size={32} /></span>
+        <p className="oa-micro" role="status">{call.status === "connecting" ? "Connecting to Oriant…" :
+          call.status === "ending" ? "Finishing your call…" : call.muted ? "Microphone muted" : "In call"}</p>
+        <h2 className="oa-h2">{current?.question ?? (session ? "Your design is ready to review" : "Opening the design interview")}</h2>
+        {session && <p className="oa-sub">{Object.keys(session.answers).length} of {session.questions.length} answers saved</p>}
+        {call.assistantCaption && <p className={styles.callCaption} aria-label="Oriant caption"><strong>Oriant</strong>{call.assistantCaption}</p>}
+        {call.userCaption && <p className={styles.callCaption} aria-label="Owner caption"><strong>You</strong>{call.userCaption}</p>}
+        <div className="oa-cluster">
+          <button type="button" className="oa-btn oa-btn--soft" disabled={call.status !== "connected"} aria-pressed={call.muted} onClick={call.toggleMute}>
+            {call.muted ? <MicOff size={16} /> : <Mic size={16} />}{call.muted ? "Unmute" : "Mute"}</button>
+          <button type="button" className="oa-btn oa-btn--ghost" disabled={call.status === "ending"} onClick={() => void call.end()}>
+            <PhoneOff size={16} />End call</button>
+        </div>
+      </div> : session ? <>
         {current ? <>
-          <div className="oa-between">
-            <p className="oa-sub">Question {session.questions.indexOf(current) + 1} of {session.questions.length}</p>
-            {canSpeak && <button type="button" className="oa-btn oa-btn--ghost oa-btn--sm" aria-pressed={readAloud}
-              onClick={() => setReadAloud(!readAloud)}>
-              {readAloud ? <VolumeX size={15} /> : <Volume2 size={15} />}{readAloud ? "Mute audio" : "Read aloud"}
-            </button>}
-          </div>
-          <AnswerCard key={current.id} question={current} busy={busy} readAloud={readAloud} confirm={confirm} />
+          <div className="oa-between"><p className="oa-sub">Question {session.questions.indexOf(current) + 1} of {session.questions.length}</p>
+            <button type="button" className="oa-btn oa-btn--soft" disabled={busy} onClick={connect}><Phone size={15} />Resume call</button></div>
+          <AnswerCard key={current.id} question={current} busy={busy} confirm={confirm} />
         </> : <>
           <h2 className="oa-h2">Review your agent’s instructions</h2>
           <p className="oa-sub">Your answers are saved. Oriant will check for open questions and prepare the design report.</p>
@@ -232,11 +252,15 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
           <h3 className="oa-micro">Decisions to confirm</h3>
           <ul>{proposal!.missingInformation!.map(item => <li key={item}>{item}</li>)}</ul>
         </div>}
-        <div><button type="button" className="oa-btn oa-btn--primary" disabled={busy} onClick={start}>
-          {busy ? "Opening…" : agent.realConfig?.designInterview ? "Resume design interview" : "Start design interview"}<ArrowRight size={15} />
-        </button></div>
+        <div className="oa-cluster">
+          <button type="button" className="oa-btn oa-btn--primary" disabled={busy} onClick={connect}>
+            <Phone size={16} />{agent.realConfig?.designInterview ? "Resume call" : "Call Oriant"}</button>
+          <button type="button" className="oa-btn oa-btn--soft" disabled={busy} onClick={() => void run(async () => { await openSession(); })}>
+            <Keyboard size={16} />{busy ? "Opening…" : "Type instead"}</button>
+        </div>
+        <p className="oa-sub">Calling shares microphone audio with OpenAI. You can review and edit your agent’s instructions after the call.</p>
       </>}
-      {error && <p role="alert" className="oa-sub">{error}</p>}
+      {(error || call.error) && <p role="alert" className="oa-sub">{error || call.error}</p>}
     </section>
     {groups && <div className={styles.rail}><AgentKnowledgePanel groups={groups} /></div>}
   </div>;

@@ -18,7 +18,7 @@ import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { useDemoStore } from "@/lib/mock/store";
 import { money } from "@/lib/mock/pricing";
 import { toast } from "@/components/mock/ui/Toaster";
-import { rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isBakehouseRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import styles from "./planner.module.css";
 
 interface CostEstimateResponse {
@@ -37,6 +37,7 @@ export default function GateDrawer({
   cost: CostEstimateResponse | null;
 }) {
   const router = useRouter();
+  const bakery = isBakehouseRehearsal();
   const plan = useDemoStore((s) => s.plan);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,11 +61,11 @@ export default function GateDrawer({
       useDemoStore.getState().setJourney("plan_approved");
       toast({
         title: "Workforce plan approved.",
-        detail: "Next, connect the tools your agents need.",
+        detail: bakery ? "Your coordinator is ready to build." : "Next, connect the tools your agents need.",
         tone: "ok",
       });
       onClose();
-      router.push("/app/integrations");
+      router.push(rehearsalHref("/app/integrations"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not approve the plan.");
     } finally {
@@ -116,7 +117,7 @@ export default function GateDrawer({
         {plan.agents.length === 0
           ? "This plan has no agents yet."
           : ready
-            ? "All agents are configured. Approving moves on to connecting tools."
+            ? bakery ? "Both agents are ready. Approve this workforce to build the order coordinator." : "All agents are configured. Approving moves on to connecting tools."
             : `${blockers.length} agent${blockers.length === 1 ? "" : "s"} still ${
                 blockers.length === 1 ? "needs" : "need"
               } configuration before approving.`}
@@ -174,10 +175,10 @@ export default function GateDrawer({
       <div className={styles.gateSection}>
         <p className="oa-micro">Next step</p>
         <div className={`${styles.insPanel} ${styles.insPanelTeal}`}>
-          <p className={styles.insPanelTitle}>Connect your tools</p>
+          <p className={styles.insPanelTitle}>{bakery ? "Open Saturday orders" : "Connect your tools"}</p>
           <p className={styles.insPanelBody}>
-            After approving, you&apos;ll connect the tools your agents need before the plan can be
-            handed off to build.
+            {bakery ? "Build Maya’s approved coordinator and check Cedar Studio’s request against the production board and bookings ledger." :
+              "After approving, connect the tools your agents need before the plan is handed off to build."}
           </p>
         </div>
       </div>

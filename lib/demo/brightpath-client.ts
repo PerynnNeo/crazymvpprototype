@@ -2,19 +2,32 @@
 const ACTIVE = "oriant-brightpath-rehearsal";
 export const REHEARSAL_STATE = "oriant-brightpath-rehearsal-v1";
 export const REHEARSAL_JOURNEY = "oriant-brightpath-journey";
+export type RehearsalCompany = "brightpath" | "bakehouse";
+export function isBakehouseRehearsal(): boolean {
+  try { return typeof window !== "undefined" && window.sessionStorage.getItem(ACTIVE) === "bakehouse"; }
+  catch { return false; }
+}
+export function rehearsalEntry() {
+  return "/app/onboarding?demo=" + (isBakehouseRehearsal() ? "bakehouse" : "brightpath");
+}
+export function rehearsalJourneyKey() {
+  return isBakehouseRehearsal() ? "oriant-bakehouse-journey" : REHEARSAL_JOURNEY;
+}
 
 export function isBrightPathRehearsal(): boolean {
   try {
-    return typeof window !== "undefined" && window.sessionStorage.getItem(ACTIVE) === "yes";
+    return typeof window !== "undefined" && ["yes", "bakehouse"].includes(window.sessionStorage.getItem(ACTIVE) ?? "");
   } catch { return false; }
 }
 
-export function startBrightPathRehearsal(): void {
-  window.sessionStorage.setItem(ACTIVE, "yes");
+export function startBrightPathRehearsal(company: RehearsalCompany = "brightpath"): void {
+  window.sessionStorage.setItem(ACTIVE, company === "bakehouse" ? "bakehouse" : "yes");
 }
 
 export function endBrightPathRehearsal(): void {
-  for (const key of [ACTIVE, REHEARSAL_STATE, REHEARSAL_JOURNEY, "oriant-brightpath-validation-v1"]) {
+  const keys = isBakehouseRehearsal() ? ["oriant-bakehouse-v1", rehearsalJourneyKey(), "oriant-bakehouse-order-v1"] :
+    [REHEARSAL_STATE, REHEARSAL_JOURNEY, "oriant-brightpath-validation-v1"];
+  for (const key of [...keys, ACTIVE]) {
     window.sessionStorage.removeItem(key);
   }
 }
@@ -25,11 +38,14 @@ export function rehearsalHref(href: string): string {
   const url = new URL(href, window.location.origin);
   const path = url.pathname;
   if (path === "/app/setup" || path.startsWith("/app/onboarding") || path.startsWith("/app/discovery")) {
-    return "/app/onboarding?demo=brightpath";
+    return rehearsalEntry();
   }
   const steps: Record<string, string> = {
     "/app/build": "/app/brightpath/build", "/app/sandbox": "/app/brightpath/sandbox", "/app/deploy": "/app/brightpath/activation",
   };
+  if (isBakehouseRehearsal() && (path === "/app/integrations" || path === "/app/build" || path === "/app/sandbox" || path === "/app/deploy" || path.startsWith("/app/workspace"))) {
+    return "/app/bakehouse/orders";
+  }
   if (path.startsWith("/app/workspace")) {
     url.searchParams.set("live", "0");
     return url.pathname + url.search + url.hash;

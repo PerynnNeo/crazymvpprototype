@@ -3,46 +3,22 @@ import { withPlannerErrors } from "@/lib/server/planner/http";
 import { PlannerError } from "@/lib/server/planner/errors";
 import {
   agentConfigs,
-  workforcePlans,
-  getRoleBHandoffById,
   getApprovedCompanyReport,
   agentDesignSessions,
   agentDesignTurns,
 } from "@/lib/server/planner/db";
-import { awaitsDesign, proposeOpeningQuestions, readInterviewCheckpoint, type DesignInterviewCheckpoint } from "@/lib/server/planner/design-call";
-import type { CompanyReport } from "@/lib/contracts";
-
-/** Best-effort — every hop here can legitimately come back empty (no FK backs any of it). */
-async function gatherAgentContext(
-  workforcePlanId: string,
-  agentKey: string
-): Promise<{ name?: string; reasoning?: string; report?: CompanyReport | null }> {
-  const plan = await workforcePlans.get(workforcePlanId);
-  if (!plan) return {};
-
-  const agents = (plan.plan as { agents?: unknown[] } | null)?.agents;
-  const proposal = Array.isArray(agents)
-    ? (agents.find((a) => (a as { agentKey?: string }).agentKey === agentKey) as
-        | { name?: string; reasoning?: string }
-        | undefined)
-    : undefined;
-
-  const handoff = await getRoleBHandoffById(plan.role_b_handoff_id);
-  if (!handoff) return { name: proposal?.name, reasoning: proposal?.reasoning };
-
-  const reportRow = await getApprovedCompanyReport(handoff.session_id);
-  return { name: proposal?.name, reasoning: proposal?.reasoning, report: reportRow?.report ?? null };
-}
+import { awaitsDesign, confirmedDesignAnswers, proposeOpeningQuestions, readInterviewCheckpoint, type DesignInterviewCheckpoint } from "@/lib/server/planner/design-call";
+import { requireDesignOwner } from "@/lib/server/planner/design-owner";
 
 async function resume(checkpoint: DesignInterviewCheckpoint) {
   const turns = await agentDesignTurns.listBySession(checkpoint.sessionId);
-  const answers = Object.fromEntries(turns.map(t => [t.question_id, t.confirmed_answer ?? t.transcript ?? ""]));
+  const answers = confirmedDesignAnswers(turns, checkpoint);
   return NextResponse.json({ sessionId: checkpoint.sessionId, questions: checkpoint.questions, answers });
 }
 
 /** Begin or resume the custom agent's own design interview. */
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ agentConfigId: string }> }
 ) {
   return withPlannerErrors(async () => {
@@ -57,6 +33,7 @@ export async function POST(
         `Agent "${agent.agent_key}" is a preset agent — design calls are only for custom agents.`
       );
     }
+    const { plan, companySessionId } = await requireDesignOwner(req, agent.workforce_plan_id);
     if (!awaitsDesign(agent)) {
       throw new PlannerError(
         400,
@@ -71,13 +48,15 @@ export async function POST(
     }
     // Calls started before checkpoints existed can still contain confirmed turns.
     const inProgress = (await agentDesignSessions.listByAgentConfig(agentConfigId)).find(s => s.status === "in_progress");
-    const context = await gatherAgentContext(agent.workforce_plan_id, agent.agent_key);
+    const agents = plan.plan?.agents;
+    const proposal = Array.isArray(agents) ? agents.find(a => a?.agentKey === agent.agent_key) : null;
+    const report = companySessionId && await getApprovedCompanyReport(companySessionId);
     const questions = await proposeOpeningQuestions({
       agentConfigId,
-      agentName: context.name ?? agent.agent_key,
+      agentName: proposal?.name ?? agent.agent_key,
       agentKey: agent.agent_key,
-      proposalReasoning: context.reasoning,
-      report: context.report,
+      proposalReasoning: proposal?.reasoning,
+      report: report ? report.report : null,
     });
 
     const session = inProgress ?? await agentDesignSessions.create({ agent_config_id: agentConfigId, status: "in_progress" });

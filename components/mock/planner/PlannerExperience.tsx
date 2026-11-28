@@ -15,7 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CircleCheckBig, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
-import { rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isBakehouseRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { DUR, EASE } from "@/lib/mock/motion";
 import Drawer from "@/components/mock/ui/Drawer";
 import PlannerControls from "./PlannerControls";
@@ -44,6 +44,7 @@ export default function PlannerExperience() {
   const [cost, setCost] = useState<CostEstimateResponse | null>(null);
 
   const approved = plan.status === "approved";
+  const bakery = isBakehouseRehearsal();
 
   const fetchCost = useCallback(async (planId: string) => {
     try {
@@ -110,8 +111,8 @@ export default function PlannerExperience() {
             Your <span className="oa-serif">workforce</span> plan
           </h1>
           <p className="oa-lead">
-            Review how each agent will run, configure the ones that need it, then approve the plan
-            to move on to connecting tools.
+            {bakery ? "Order Intake reads the request. Teach the Rush Order Coordinator how your kitchen makes a delivery promise." :
+              "Review how each agent will run, configure the ones that need it, then approve the plan to move on to connecting tools."}
           </p>
         </div>
       </header>
@@ -162,11 +163,11 @@ export default function PlannerExperience() {
                     Workforce plan approved
                   </p>
                   <p className={styles.bannerSub} style={{ color: "var(--oa-muted-strong)" }}>
-                    Version {plan.version} is locked. Next, connect the tools your agents need.
+                    Version {plan.version} is locked. {bakery ? "Next, build the coordinator and check the first order." : "Next, connect the tools your agents need."}
                   </p>
                 </div>
-                <Link href="/app/integrations" className="oa-btn oa-btn--primary">
-                  Continue to integrations
+                <Link href={rehearsalHref("/app/integrations")} className="oa-btn oa-btn--primary">
+                  {bakery ? "Open order desk" : "Continue to integrations"}
                   <ArrowRight size={15} aria-hidden />
                 </Link>
               </div>

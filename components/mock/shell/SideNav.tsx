@@ -118,10 +118,9 @@ export default function SideNav({
           chosen at all. */}
       {lane === "demo" && (
         <div className={styles.navFoot} data-demo-label>
-          <span className="oa-demo-badge">Sample data</span>
+          <span className="oa-demo-badge">Sandbox</span>
           <p className="oa-sub" style={{ fontSize: 11.5 }}>
-            You&rsquo;re looking at a sample workforce, not your own. Nothing
-            here reaches a real customer or account.
+            Customer messages stay in this workspace.
           </p>
         </div>
       )}
