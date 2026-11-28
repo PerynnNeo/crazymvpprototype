@@ -20,5 +20,5 @@ export default function DiscoveryEntry({ company }: { company: RehearsalCompany 
   }, [company]);
   if (failed && company) return <main className="oa-page"><p role="alert">Allow session storage in this tab to start company discovery.</p></main>;
   if (ready !== company) return <main className="oa-page" aria-busy="true">Opening discovery…</main>;
-  return <DiscoveryCall key={company ?? "live"} rehearsal={company === "brightpath"} bakehouse={company === "bakehouse"} />;
+  return <DiscoveryCall key={company ?? "live"} company={company} />;
 }

@@ -11,7 +11,7 @@
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
-import { isBrightPathRehearsal, rehearsalJourneyKey, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { activeRehearsal, isBrightPathRehearsal, isHarborlineRehearsal, rehearsalJourneyKey, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { useAutopilot } from "@/lib/mock/autopilot";
 import { guardRoute, atLeast, isJourneyState } from "@/lib/mock/state-machine";
 import {
@@ -49,10 +49,13 @@ export default function AppShell({
   laneEnv?: LaneEnvDefaults;
 }) {
   const pathname = usePathname();
-  const rehearsal = useSyncExternalStore(subscribeToMount, isBrightPathRehearsal, () => false);
+  const rehearsal = useSyncExternalStore(subscribeToMount, activeRehearsal, () => null);
   // The call owns its draft. Mounting the sample shell here would restore a
   // different company's latest session and put a second call status on screen.
   if (pathname === "/app/onboarding" || pathname === "/app/onboarding/voice-call") {
+    return <div className="oa">{children}</div>;
+  }
+  if (pathname === "/app/harborline/invoices" && rehearsal !== "harborline") {
     return <div className="oa">{children}</div>;
   }
   if (livePlanner && !rehearsal && pathname.startsWith("/app/planner")) {
@@ -228,7 +231,9 @@ function WorkspaceShell({
   }, [mounted, pathname, searchParams, laneEnv]);
 
   /* ⌘K / Ctrl+K opens the universal command palette (spec §19.1). */
+  const commandsAvailable = mounted && !isHarborlineRehearsal() && atLeast(journey, "planning");
   useEffect(() => {
+    if (!commandsAvailable) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -237,9 +242,7 @@ function WorkspaceShell({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  const commandsAvailable = mounted && atLeast(journey, "planning");
+  }, [commandsAvailable]);
 
   if (supabaseError) {
     return (
@@ -288,7 +291,7 @@ function WorkspaceShell({
         </button>
       )}
 
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      {commandsAvailable && <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />}
       <Toaster />
       {(!mounted || !isBrightPathRehearsal()) && <AutopilotController />}
     </div>

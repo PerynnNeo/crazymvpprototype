@@ -1,0 +1,180 @@
+1
+00:00:00,080 --> 00:00:01,637
+The contractor did the work.
+
+2
+00:00:01,637 --> 00:00:03,506
+The building manager signed it off.
+
+3
+00:00:03,506 --> 00:00:06,309
+The invoice matches the
+approved price to the dollar.
+
+4
+00:00:06,309 --> 00:00:08,800
+Would you put it in Friday’s payment run?
+
+5
+00:00:08,960 --> 00:00:11,213
+Leah manages operations
+for twelve buildings.
+
+6
+00:00:11,213 --> 00:00:15,720
+She calls Oriant to walk it
+through a Friday at her desk.
+
+7
+00:00:15,880 --> 00:00:16,840
+Oriant · Hi, I’m Oriant.
+
+8
+00:00:16,840 --> 00:00:20,680
+Could you walk me through one job
+your team recently handled manually?
+
+9
+00:00:20,840 --> 00:00:23,014
+Leah · I’m Leah with
+Harborline Property Management.
+
+10
+00:00:23,014 --> 00:00:27,000
+Last Friday I opened a contractor
+bill in our accounts inbox,
+
+11
+00:00:27,000 --> 00:00:31,711
+found the signed work ticket in
+Drive, then searched my email for who
+
+12
+00:00:31,711 --> 00:00:33,160
+approved the extra work.
+
+13
+00:00:33,320 --> 00:00:38,184
+Leah · After all that, I still had to
+ask accounting what we’d already paid.
+
+14
+00:00:38,184 --> 00:00:41,551
+I want the records
+together when I sit down.
+
+15
+00:00:41,551 --> 00:00:44,544
+I decide what to query with the contractor.
+
+16
+00:00:44,544 --> 00:00:46,040
+Finance releases the money.
+
+17
+00:00:46,200 --> 00:00:48,248
+Leah approves the company report.
+
+18
+00:00:48,248 --> 00:00:51,933
+Oriant proposes two agents: Invoice
+Intake collects the paperwork.
+
+19
+00:00:51,933 --> 00:00:54,800
+The Contractor Invoice
+Reviewer needs her judgment.
+
+20
+00:00:54,960 --> 00:00:59,339
+In this second GPT Live call, Leah
+teaches the reviewer what counts as
+
+21
+00:00:59,339 --> 00:01:01,360
+billing for the same work twice.
+
+22
+00:01:01,520 --> 00:01:06,063
+Oriant · A contractor sends two invoices
+for the same amount at the same building.
+
+23
+00:01:06,063 --> 00:01:08,160
+Would you hold the second one?
+
+24
+00:01:08,320 --> 00:01:10,258
+Leah · They might have made two visits.
+
+25
+00:01:10,258 --> 00:01:13,488
+Look at the signed work
+ticket and the actual charge.
+
+26
+00:01:13,488 --> 00:01:18,333
+If it’s the same crane lift on the
+same ticket and we’ve already paid for
+
+27
+00:01:18,333 --> 00:01:21,240
+it, hold the bill and show me both lines.
+
+28
+00:01:21,400 --> 00:01:23,360
+Oriant · And if you can’t find the ticket?
+
+29
+00:01:23,520 --> 00:01:27,411
+Leah · If the ticket is missing,
+ask the site manager for it.
+
+30
+00:01:27,411 --> 00:01:30,240
+I wouldn’t challenge a
+contractor on a hunch.
+
+31
+00:01:30,400 --> 00:01:33,675
+Leah approves those instructions
+and her workforce plan,
+
+32
+00:01:33,675 --> 00:01:35,313
+then builds the reviewer.
+
+33
+00:01:35,313 --> 00:01:37,360
+Now, back to Friday’s invoice.
+
+34
+00:01:37,520 --> 00:01:39,992
+The $4,800 job total is correct.
+
+35
+00:01:39,992 --> 00:01:41,640
+Look at ticket 771.
+
+36
+00:01:41,640 --> 00:01:46,584
+That crane lift was paid last Tuesday
+under a different invoice number.
+
+37
+00:01:46,584 --> 00:01:49,880
+Today’s bill asks for
+the full amount again.
+
+38
+00:01:50,040 --> 00:01:54,991
+Leah checks the two lines and approves
+a request for a revised $3,600
+
+39
+00:01:54,991 --> 00:01:57,277
+invoice. The bill stays on hold.
+
+40
+00:01:57,277 --> 00:01:58,800
+Finance has released zero.

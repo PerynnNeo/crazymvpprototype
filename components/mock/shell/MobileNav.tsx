@@ -3,10 +3,11 @@
  * MobileNav — compact bottom navigation for ≤768px (spec §21).
  */
 import { usePathname, useRouter } from "next/navigation";
-import { Compass, Hammer, LayoutDashboard, Map } from "lucide-react";
+import { Compass, FileText, Hammer, LayoutDashboard, Map } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { NAV_SECTIONS, atLeast } from "@/lib/mock/state-machine";
-import { rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isHarborlineRehearsal, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { invoiceSections } from "@/lib/demo/harborline-navigation";
 import styles from "./shell.module.css";
 
 const ICONS = [Compass, Map, Hammer, LayoutDashboard];
@@ -15,12 +16,13 @@ export default function MobileNav({ ready }: { ready: boolean }) {
   const journey = useDemoStore((s) => s.journey);
   const pathname = usePathname();
   const router = useRouter();
+  const sections = ready && isHarborlineRehearsal() ? invoiceSections : NAV_SECTIONS;
   const hrefFor = (route: string) => ready ? rehearsalHref(route) : route;
 
   return (
     <nav className={styles.mobileBar} aria-label="Product phases">
-      {NAV_SECTIONS.map((section, i) => {
-        const Icon = ICONS[i] ?? Compass;
+      {sections.map((section, i) => {
+        const Icon = section.id === "invoices" ? FileText : ICONS[i] ?? Compass;
         const unlocked = ready && atLeast(journey, section.min);
         const active =
           pathname.startsWith(hrefFor(section.route).split("?")[0]) ||

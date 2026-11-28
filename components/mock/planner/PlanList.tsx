@@ -10,6 +10,7 @@ import { Settings2 } from "lucide-react";
 import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { money } from "@/lib/mock/pricing";
 import { useDemoStore } from "@/lib/mock/store";
+import { isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import type { PlannerSelection } from "./planner-utils";
 import styles from "./planner.module.css";
 
@@ -23,6 +24,7 @@ export default function PlanList({
   approved: boolean;
 }) {
   const agents = useDemoStore((s) => s.plan.agents);
+  const resource = isHarborlineRehearsal() ? "record source" : "tool";
 
   return (
     <div className={styles.listRows} aria-label="Workforce plan list">
@@ -47,7 +49,7 @@ export default function PlanList({
               </button>
               <span className={styles.listCost}>
                 {agent.requiredTools && agent.requiredTools.length > 0
-                  ? `${agent.requiredTools.length} tool${agent.requiredTools.length === 1 ? "" : "s"} required`
+                  ? `${agent.requiredTools.length} ${resource}${agent.requiredTools.length === 1 ? "" : "s"} required`
                   : "No tools required"}
               </span>
             </div>

@@ -15,7 +15,7 @@ import { Plug, Settings2 } from "lucide-react";
 import StatusBadge from "@/components/mock/ui/StatusBadge";
 import { money } from "@/lib/mock/pricing";
 import { useDemoStore } from "@/lib/mock/store";
-import { isBrightPathRehearsal } from "@/lib/demo/brightpath-client";
+import { isBrightPathRehearsal, isHarborlineRehearsal } from "@/lib/demo/brightpath-client";
 import type { PlannerSelection } from "./planner-utils";
 import styles from "./planner.module.css";
 
@@ -47,7 +47,7 @@ function AgentDetail({
       </div>
 
       <div className={styles.insSection}>
-        <p className="oa-micro">Required tools</p>
+        <p className="oa-micro">{isHarborlineRehearsal() ? "Record sources" : "Required tools"}</p>
         {agent.requiredTools && agent.requiredTools.length > 0 ? (
           <ul className={styles.insList}>
             {agent.requiredTools.map((tool) => (

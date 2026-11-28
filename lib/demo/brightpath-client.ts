@@ -2,32 +2,39 @@
 const ACTIVE = "oriant-brightpath-rehearsal";
 export const REHEARSAL_STATE = "oriant-brightpath-rehearsal-v1";
 export const REHEARSAL_JOURNEY = "oriant-brightpath-journey";
-export type RehearsalCompany = "brightpath" | "bakehouse";
-export function isBakehouseRehearsal(): boolean {
-  try { return typeof window !== "undefined" && window.sessionStorage.getItem(ACTIVE) === "bakehouse"; }
-  catch { return false; }
+export type RehearsalCompany = "brightpath" | "bakehouse" | "harborline";
+export function activeRehearsal(): RehearsalCompany | null {
+  try {
+    const value = typeof window === "undefined" ? null : window.sessionStorage.getItem(ACTIVE);
+    if (value === "yes") return "brightpath";
+    return value === "bakehouse" || value === "harborline" ? value : null;
+  } catch { return null; }
 }
+export const isBakehouseRehearsal = () => activeRehearsal() === "bakehouse";
+export const isHarborlineRehearsal = () => activeRehearsal() === "harborline";
+export const usesPresentationCall = () => isBakehouseRehearsal() || isHarborlineRehearsal();
 export function rehearsalEntry() {
-  return "/app/onboarding?demo=" + (isBakehouseRehearsal() ? "bakehouse" : "brightpath");
+  return "/app/onboarding?demo=" + (activeRehearsal() ?? "brightpath");
 }
 export function rehearsalJourneyKey() {
-  return isBakehouseRehearsal() ? "oriant-bakehouse-journey" : REHEARSAL_JOURNEY;
+  return `oriant-${activeRehearsal() ?? "brightpath"}-journey`;
+}
+export function rehearsalStateKey() {
+  return usesPresentationCall() ? `oriant-${activeRehearsal()}-v1` : REHEARSAL_STATE;
 }
 
 export function isBrightPathRehearsal(): boolean {
-  try {
-    return typeof window !== "undefined" && ["yes", "bakehouse"].includes(window.sessionStorage.getItem(ACTIVE) ?? "");
-  } catch { return false; }
+  return activeRehearsal() !== null;
 }
 
 export function startBrightPathRehearsal(company: RehearsalCompany = "brightpath"): void {
-  window.sessionStorage.setItem(ACTIVE, company === "bakehouse" ? "bakehouse" : "yes");
+  window.sessionStorage.setItem(ACTIVE, company === "brightpath" ? "yes" : company);
 }
 
 export function endBrightPathRehearsal(): void {
-  const keys = isBakehouseRehearsal() ? ["oriant-bakehouse-v1", rehearsalJourneyKey(), "oriant-bakehouse-order-v1"] :
-    [REHEARSAL_STATE, REHEARSAL_JOURNEY, "oriant-brightpath-validation-v1"];
-  for (const key of [...keys, ACTIVE]) {
+  const desk = isHarborlineRehearsal() ? "oriant-harborline-invoice-v1" :
+    isBakehouseRehearsal() ? "oriant-bakehouse-order-v1" : "oriant-brightpath-validation-v1";
+  for (const key of [rehearsalStateKey(), rehearsalJourneyKey(), desk, ACTIVE]) {
     window.sessionStorage.removeItem(key);
   }
 }
@@ -43,8 +50,8 @@ export function rehearsalHref(href: string): string {
   const steps: Record<string, string> = {
     "/app/build": "/app/brightpath/build", "/app/sandbox": "/app/brightpath/sandbox", "/app/deploy": "/app/brightpath/activation",
   };
-  if (isBakehouseRehearsal() && (path === "/app/integrations" || path === "/app/build" || path === "/app/sandbox" || path === "/app/deploy" || path.startsWith("/app/workspace"))) {
-    return "/app/bakehouse/orders";
+  if (usesPresentationCall() && (path === "/app/integrations" || path === "/app/build" || path === "/app/sandbox" || path === "/app/deploy" || path.startsWith("/app/workspace"))) {
+    return isHarborlineRehearsal() ? "/app/harborline/invoices" : "/app/bakehouse/orders";
   }
   if (path.startsWith("/app/workspace")) {
     url.searchParams.set("live", "0");

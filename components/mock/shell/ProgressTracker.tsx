@@ -8,16 +8,18 @@ import { Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { useDemoStore } from "@/lib/mock/store";
 import { PROGRESS_PHASES, phaseStatus } from "@/lib/mock/state-machine";
-import { rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isHarborlineRehearsal, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { invoiceProgress } from "@/lib/demo/harborline-navigation";
 import styles from "./shell.module.css";
 
 export default function ProgressTracker({ ready }: { ready: boolean }) {
   const journey = useDemoStore((s) => s.journey);
   const router = useRouter();
+  const phases = ready && isHarborlineRehearsal() ? invoiceProgress : PROGRESS_PHASES;
 
   return (
     <div className={styles.progress} role="list" aria-label="Journey progress">
-      {PROGRESS_PHASES.map((phase, i) => {
+      {phases.map((phase, i) => {
         const status = ready ? phaseStatus(phase, journey) : i === 0 ? "active" : "upcoming";
         const cls =
           status === "done"

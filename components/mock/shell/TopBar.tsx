@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { useAutopilot } from "@/lib/mock/autopilot";
-import { endBrightPathRehearsal, isBrightPathRehearsal, isBakehouseRehearsal, rehearsalEntry } from "@/lib/demo/brightpath-client";
+import { endBrightPathRehearsal, isBrightPathRehearsal, isBakehouseRehearsal, isHarborlineRehearsal, rehearsalEntry } from "@/lib/demo/brightpath-client";
+import { invoiceProgress } from "@/lib/demo/harborline-navigation";
 import type { ShellLane } from "@/components/live/route-lane";
 import {
   PROGRESS_PHASES,
@@ -57,7 +58,8 @@ export default function TopBar({
   const router = useRouter();
   const rehearsal = ready && isBrightPathRehearsal();
   const bakery = ready && isBakehouseRehearsal();
-  const companyName = bakery ? "Sunrise Bakehouse" : "BrightPath Home Services";
+  const harborline = ready && isHarborlineRehearsal();
+  const companyName = !ready ? "Workspace" : harborline ? "Harborline Property Management" : bakery ? "Sunrise Bakehouse" : "BrightPath Home Services";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -75,20 +77,21 @@ export default function TopBar({
     };
   }, [menuOpen]);
 
-  const activePhase = ready
-    ? PROGRESS_PHASES.find((p) => phaseStatus(p, journey) === "active") ??
-      PROGRESS_PHASES[PROGRESS_PHASES.length - 1]
-    : PROGRESS_PHASES[0];
+  const phases = harborline ? invoiceProgress : PROGRESS_PHASES;
+  const activePhase = ready ? phases.find((p) => phaseStatus(p, journey) === "active") ?? phases[phases.length - 1] : phases[0];
 
   return (
     <header className={styles.topbar}>
-      <button type="button" className={styles.company} aria-label={companyName}>
+      {harborline ? <div className={styles.company} aria-label={companyName}>
+        <span className={styles.companyMark} aria-hidden>HP</span>
+        {companyName}
+      </div> : <button type="button" className={styles.company} aria-label={companyName}>
         <span className={styles.companyMark} aria-hidden>
-          {bakery ? "SB" : "BP"}
+          {!ready ? "O" : bakery ? "SB" : "BP"}
         </span>
         {companyName}
         <ChevronDown size={14} aria-hidden style={{ color: "var(--oa-muted)" }} />
-      </button>
+      </button>}
 
       <span className={styles.phaseLabel}>
         Phase: <strong style={{ color: "var(--oa-ink)" }}>{activePhase.label}</strong>
@@ -104,7 +107,7 @@ export default function TopBar({
         {/* Same rule as the sidebar footer: the chrome may only claim the lane
             the screen was actually resolved to. A refused lane gets no badge —
             the page itself is explaining that neither screen was chosen. */}
-          {lane === "demo" && <span className="oa-demo-badge">{bakery ? "Sandbox" : rehearsal ? "BrightPath rehearsal" : "Demo workspace"}</span>}
+          {lane === "demo" && <span className="oa-demo-badge">{bakery || harborline ? "Sandbox" : rehearsal ? "BrightPath rehearsal" : "Demo workspace"}</span>}
         {lane === "live" && <span className="oa-tag oa-tag--amber">Your workspace</span>}
 
         <Link
@@ -194,8 +197,8 @@ export default function TopBar({
           )}
         </div>
 
-        <span className={styles.avatar} aria-label={bakery ? "Maya, owner" : OWNER.name}>
-          {bakery ? "M" : OWNER.initials}
+        <span className={styles.avatar} aria-label={!ready ? "Workspace" : harborline ? "Leah, property manager" : bakery ? "Maya, owner" : OWNER.name}>
+          {!ready ? "O" : harborline ? "L" : bakery ? "M" : OWNER.initials}
         </span>
       </div>
     </header>

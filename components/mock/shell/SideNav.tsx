@@ -9,7 +9,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { NAV_SECTIONS, atLeast } from "@/lib/mock/state-machine";
-import { rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isHarborlineRehearsal, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { invoiceSections } from "@/lib/demo/harborline-navigation";
 import type { ShellLane } from "@/components/live/route-lane";
 import BrandLogo from "@/components/brand/BrandLogo";
 import styles from "./shell.module.css";
@@ -26,6 +27,8 @@ export default function SideNav({
   const callInProgress = useDemoStore((s) => s.onboarding.callInProgress);
   const pathname = usePathname();
   const router = useRouter();
+  const invoices = ready && isHarborlineRehearsal();
+  const sections = invoices ? invoiceSections : NAV_SECTIONS;
   const hrefFor = (route: string) => ready ? rehearsalHref(route) : route;
 
   return (
@@ -39,13 +42,13 @@ export default function SideNav({
         </span>
       </Link>
 
-      {NAV_SECTIONS.map((section, i) => {
+      {sections.map((section, i) => {
         const unlocked = ready && atLeast(journey, section.min);
         const isActive =
           pathname.startsWith(hrefFor(section.route).split("?")[0]) ||
           section.children.some((c) => pathname === hrefFor(c.route).split("?")[0] || pathname.startsWith(c.route + "/"));
         // a section is "done" when the journey has moved past every child gate
-        const nextSection = NAV_SECTIONS[i + 1];
+        const nextSection = sections[i + 1];
         const done = ready && nextSection ? atLeast(journey, nextSection.min) && !isActive : false;
 
         return (
@@ -68,7 +71,7 @@ export default function SideNav({
               <span>{section.label}</span>
             </button>
 
-            {isActive && (
+            {isActive && section.children.length > 0 && (
               <div className={styles.navChildren}>
                 {section.children.map((child) => {
                   const childUnlocked = ready && atLeast(journey, child.min);
@@ -120,7 +123,7 @@ export default function SideNav({
         <div className={styles.navFoot} data-demo-label>
           <span className="oa-demo-badge">Sandbox</span>
           <p className="oa-sub" style={{ fontSize: 11.5 }}>
-            Customer messages stay in this workspace.
+            {invoices ? "Vendor drafts and payment decisions stay in this workspace." : "Customer messages stay in this workspace."}
           </p>
         </div>
       )}

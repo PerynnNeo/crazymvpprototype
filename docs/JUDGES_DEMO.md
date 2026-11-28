@@ -1,117 +1,101 @@
-# The 4:52 order
+# Would you pay this invoice?
 
-**Oriant product demo for hackathon judges · 1:54**
+**Oriant product demo for hackathon judges · 1:59**
 
-Maya owns Sunrise Bakehouse. Cedar Studio wants breakfast boxes for a Saturday shoot. The order, production board and ledger run in an isolated workspace. Both calls in this cut contain genuine GPT Live responses to Maya’s prerecorded lines. Editing condenses the conversations. The final click records Maya’s decision in the sandbox outbox.
+[Watch the film](media/harborline-invoice-demo.mp4) · [English captions](media/harborline-invoice-demo.en.srt)
 
-To run the same scenario, open `/app/onboarding?demo=bakehouse` in a fresh tab with microphone access.
+Leah runs operations for Harborline Property Management’s twelve buildings. The film follows one contractor invoice from the company interview to a held bill and an owner-approved correction request. It uses genuine GPT Live responses from two browser calls and a scripted voice for Leah and the narrator. The records and approval are held in an isolated workspace.
 
-## 0:00–0:10 · Friday, 4:52 p.m.
+To rehearse, start at `/app/onboarding?demo=harborline`. The vendor correspondence and finance records stay in this tab. For a written walkthrough, select **Type instead**, **Use Leah’s brief**, then **Save notes**. To repeat the journey, choose **Options → Start over**.
 
-Open on Jo’s order email. Keep the deadline and quantity in view.
+## 0:00–0:09 · Would you pay this invoice?
 
-**Narrator**
-
-It’s Friday, four fifty-two. Cedar Studio wants a hundred and twenty breakfast boxes by eight tomorrow. Sunrise Bakehouse can make a hundred and fifty. Can Maya say yes?
-
-## 0:10–0:17 · What Oriant does
-
-Move to the company-discovery screen and place the call.
+Open on Northbank Mechanical’s invoice for Calder House. Show the amount due, signature, and authorized total before revealing a discrepancy.
 
 **Narrator**
 
-Oriant turns the way an owner works into a team of AI agents. Maya starts by calling Oriant.
+The contractor did the work. The building manager signed it off. The invoice matches the approved price to the dollar. Would you put it in Friday’s payment run?
 
-## 0:17–0:48 · First call · learn the bakery
+## 0:09–0:16 · Harborline Property Management
 
-Let the recorded voices play. Show the changing captions and captured company notes.
+Leah starts a company discovery call.
+
+**Narrator**
+
+Leah manages operations for twelve buildings. She calls Oriant to walk it through a Friday at her desk.
+
+## 0:16–0:46 · Company onboarding · learn Leah’s Friday
+
+Play the captured GPT Live voices. Show the company notes as Leah explains the current workflow and who approves contractor communication.
 
 **Oriant**
 
-Hi there, I’m Oriant. Could you walk me through one recent job your team handled manually?
+Hi, I’m Oriant. Could you walk me through one job your team recently handled manually?
 
-**Maya**
+**Leah**
 
-I’m Maya and I run Sunrise Bakehouse. Every Friday I sort out last-minute breakfast orders. I read the email, check the kitchen’s bake sheet, and subtract what we’ve already promised.
+I’m Leah with Harborline Property Management. Last Friday I opened a contractor bill in our accounts inbox, found the signed work ticket in Drive, then searched my email for who approved the extra work.
 
-**Maya**
+**Leah**
 
-Oriant can draft a delivery offer, but I approve the wording before any customer hears a promise.
+After all that, I still had to ask accounting what we’d already paid. I want the records together when I sit down. I decide what to query with the contractor. Finance releases the money.
+
+## 0:46–0:55 · Company report and workforce plan
+
+Leah completes her written brief, approves the report, and opens the proposed workforce. Show Invoice Intake and the custom Contractor Invoice Reviewer.
+
+**Narrator**
+
+Leah approves the company report. Oriant proposes two agents. Invoice Intake collects the paperwork. The Contractor Invoice Reviewer needs her judgment.
+
+## 0:55–1:01 · Agent onboarding · design the reviewer
+
+Open the custom agent and start its own GPT Live interview. The six questions establish objective, trigger, records, evidence rules, escalation, and success.
+
+**Narrator**
+
+In this second GPT Live call, Leah teaches the reviewer what counts as billing for the same work twice.
+
+## 1:01–1:30 · Teach the evidence rule
+
+Show the spoken rules becoming saved design details and the distinction between two visits and a repeated charge.
 
 **Oriant**
 
-Got it. I’ve noted your Friday workflow and that you approve all customer wording.
+A contractor sends two invoices for the same amount at the same building. Would you hold the second one?
 
-## 0:48–0:55 · From company report to workforce plan
+**Leah**
 
-Maya reviews the written brief and fills the remaining details. Show her approval rule in the company report, approve the report and select the Rush Order Coordinator in Planner.
-
-**Narrator**
-
-Maya checks the company report and opens her workforce plan. There’s one job she wants to design herself: the Rush Order Coordinator.
-
-## 0:55–1:03 · Second call · design the coordinator
-
-Open the coordinator from Planner and place its own call. The six questions cover its objective, when it starts, which records it reads, what needs approval, when it should ask for help, and how Maya measures success. This cut stays on the records and the ten-box rule.
-
-**Narrator**
-
-In this second GPT Live call, Oriant already knows the bakery. Maya teaches this particular agent what it can promise.
-
-## 1:03–1:30 · Maya’s walk-in rule
-
-Let the agent ask its question. Hold the screen as Maya answers and the knowledge panel updates.
+They might have made two visits. Look at the signed work ticket and the actual charge. If it’s the same crane lift on the same ticket and we’ve already paid for it, hold the bill and show me both lines.
 
 **Oriant**
 
-Next, where do you find the numbers for that morning?
+And if you can’t find the ticket?
 
-**Maya**
+**Leah**
 
-Read the requested quantity and delivery time in Gmail. Check the production board and the confirmed bookings ledger in Google Drive.
+If the ticket is missing, ask the site manager for it. I wouldn’t challenge a contractor on a hunch.
 
-**Oriant**
+## 1:30–1:37 · Approve the design, approve the plan, build
 
-Next, how many boxes should stay on the counter, and who approves a split?
-
-**Maya**
-
-Keep ten boxes back for walk-ins. If the whole order won’t fit, draft a split delivery and let me approve it.
-
-**Oriant**
-
-Okay, capturing that.
-
-## 1:30–1:37 · Approve the instructions and build
-
-Show the saved ten-box reserve. Approve the agent design, approve the workforce, then build the coordinator.
+Show the owner-reviewed missing-ticket route and authority rules. Approve the custom agent, approve the whole plan, and build the invoice reviewer.
 
 **Narrator**
 
-Maya reviews the instructions, approves the coordinator, and builds her workforce. Time to try Friday’s order.
+Leah approves those instructions and her workforce plan, then builds the reviewer. Now, back to Friday’s invoice.
 
-## 1:37–1:46 · Check the production board
+## 1:37–1:50 · Follow signed ticket 771
 
-Open the order and run the capacity check. Keep the ledger and the eight o’clock result together.
-
-**Narrator**
-
-A hundred and fifty boxes will be ready by eight. Sixty are promised to other customers. Maya’s ten for walk-ins leaves eighty for Cedar Studio.
-
-## 1:46–1:54 · Maya approves Cedar’s delivery plan
-
-Show the two delivery times and draft. Approve the wording. End on the recorded decision.
+Run the review. Compare INV-2048 with the paid INV-1987. Open the actual prior invoice and highlight the matching signed ticket and crane lift.
 
 **Narrator**
 
-The coordinator drafts a split delivery. Eighty at eight, forty at nine. Maya reviews the exact offer before it goes to the customer.
+The forty-eight-hundred-dollar job total is correct. Look at ticket seven seventy-one. That crane lift was paid last Tuesday under a different invoice number. Today’s bill asks for the full amount again.
 
-## Why the demo is structured this way
+## 1:50–1:59 · Approve the correction request
 
-OpenAI’s live translation demo makes its capability audible through a specific conversation. Here, each voice excerpt does a different job. The first describes the company’s workflow. The second changes how an agent calculates an offer. [OpenAI’s live translation demo](https://www.youtube.com/watch?v=c2DFg53Zhvw)
+Leah approves the request for a $3,600 revised balance. Leave the invoice hold and $0 released visible.
 
-Linear’s introduction explains its product through the work an issue moves through. This cut follows a single order from the incoming email to Maya’s approved response. [Intro to Linear](https://linear.app/learn/intro-to-linear)
-Linear’s triage demo opens an incoming issue, shows the evidence for a suggestion and lets someone approve it. The last scene uses that same sequence for Cedar’s email, the bakery ledger and Maya’s approval. [Linear’s triage demonstration](https://linear.app/changelog/2025-08-14-product-intelligence-technology-preview)
+**Narrator**
 
-
-Y Combinator’s Demo Day guide emphasizes a clear core message and a concrete explanation of the product. The opening gives judges an order they can understand immediately, then names what Oriant does. [A Guide to Demo Day Presentations](https://www.ycombinator.com/blog/guide-to-demo-day-pitches)
+Leah checks the two lines and approves a request for a revised thirty-six-hundred-dollar invoice. The bill stays on hold. Finance has released zero.

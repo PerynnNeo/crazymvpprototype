@@ -8,7 +8,8 @@ import type { CompanyReport } from "@/lib/contracts";
 import { emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, type LiveDraft, type LiveField } from "@/lib/live-discovery";
 import { useDiscoveryCall } from "./useDiscoveryCall";
 import { useBrightPathCall } from "./useBrightPathCall";
-import { endBrightPathRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { endBrightPathRehearsal, rehearsalFetch, type RehearsalCompany } from "@/lib/demo/brightpath-client";
+import { HARBORLINE_BRIEF } from "@/lib/demo/harborline";
 import styles from "./DiscoveryCall.module.css";
 
 const api = "/api/onboarding/live";
@@ -111,7 +112,9 @@ function ReportView({ report }: { report: CompanyReport }) {
   </section>;
 }
 
-export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: { rehearsal?: boolean; bakehouse?: boolean }) {
+export default function DiscoveryCall({ company = null }: { company?: RehearsalCompany | null }) {
+  const rehearsal = company === "brightpath";
+  const companyNames = { brightpath: "BrightPath rehearsal", bakehouse: "Sunrise Bakehouse", harborline: "Harborline Property Management" };
   const [draft, setDraft] = useState(emptyLiveDraft);
   const latest = useRef(draft);
   const [report, setReport] = useState<ReportResult | null>(null);
@@ -280,8 +283,8 @@ export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: 
         <Link href="/" aria-label="Oriant home" className={styles.brand}><BrandLogo size={23} /></Link>
         <span className={styles.divider} aria-hidden="true" /><h1>Discovery call</h1>
         <nav className={styles.entryLinks} aria-label="Discovery options">
-          {rehearsal || bakehouse ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit walkthrough <ArrowRight size={15} aria-hidden="true" /></a> : <>
-            <a className={styles.guided} href="/app/onboarding?demo=bakehouse">Try Sunrise Bakehouse</a>
+          {company ? <a className={styles.guided} href="/app/onboarding" onClick={endBrightPathRehearsal}>Exit walkthrough <ArrowRight size={15} aria-hidden="true" /></a> : <>
+            <a className={styles.guided} href="/app/onboarding?demo=harborline">Try Harborline’s invoice review</a>
             <Link className={styles.guided} href="/app/onboarding/guided">Guided form <ArrowRight size={15} aria-hidden="true" /></Link>
           </>}
         </nav>
@@ -290,7 +293,7 @@ export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: 
 
     <div className={styles.workspace}>
       <section className={styles.conversation} aria-label="Call with Oriant">
-        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{bakehouse ? "Sunrise Bakehouse · " : rehearsal ? "BrightPath rehearsal · " : ""}{status}</div>
+        <div className={styles.callStatus} role="status"><span data-connected={call.status === "connected"} />{company ? companyNames[company] + " · " : ""}{status}</div>
         <div className={styles.orb} data-active={call.status === "connected" && !call.muted} aria-hidden="true">
           <AudioLines className={styles.orbMark} strokeWidth={1.3} />
         </div>
@@ -318,7 +321,7 @@ export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: 
             <button type="button" className={styles.primary} disabled={locked || Boolean(edit)} onClick={() => { setError(""); setDismissedCallError(""); setPinned(null); void call.start(); }}>
               <Phone size={17} />{hasFacts ? "Resume call" : rehearsal ? "Start rehearsal call" : "Call Oriant"}
             </button>
-            <button type="button" className={styles.secondary} disabled={locked || Boolean(edit)} onClick={() => startEditing(phase)}>
+            <button type="button" className={styles.secondary} disabled={locked || Boolean(edit)} onClick={() => startEditing(company === "harborline" && phase === "Business" && !hasFacts ? "Brief" : phase)}>
               <Keyboard size={18} />Type instead
             </button>
           </>}
@@ -339,9 +342,11 @@ export default function DiscoveryCall({ rehearsal = false, bakehouse = false }: 
             <h2>{phase === "Business" && draft.fields.company_name ? draft.fields.company_name : phaseTitles[phase]}</h2>
           </>}
           {edit ? <form className={styles.editor} onSubmit={event => { event.preventDefault(); void saveChanges(); }}>
+            {company === "harborline" && phase === "Brief" && !active && !hasFacts && !Object.keys(edit.changes).length &&
+              <button type="button" className={styles.secondary} onClick={() => setEdit({ ...edit, changes: { ...HARBORLINE_BRIEF } })}>Use Leah’s brief</button>}
             {groupFields[phase].map((field, index) => <label key={field}>
-              <span>{labels[field]}</span>
-              <textarea autoFocus={index === 0} rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
+              <span id={`discovery-label-${field}`}>{labels[field]}</span>
+              <textarea aria-labelledby={`discovery-label-${field}`} autoFocus={index === 0} rows={["workflow_steps", "human_decisions", "company_intro"].includes(field) ? 3 : 2}
                 maxLength={field === "workflow_steps" ? 8000 : 2400}
                 value={edit.changes[field] ?? draft.fields[field]} onFocus={() => { if (!rehearsal) liveCall.focusField(field); }}
                 disabled={busy === "save"} onChange={event => {

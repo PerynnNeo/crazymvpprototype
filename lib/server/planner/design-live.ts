@@ -1,4 +1,5 @@
 import { BAKEHOUSE_AGENT_KEY, BAKEHOUSE_AGENT_NAME, BAKEHOUSE_COMPANY, BAKEHOUSE_COMPANY_RULE, BAKEHOUSE_QUESTIONS, BAKEHOUSE_REASON } from "../../demo/bakehouse";
+import { HARBORLINE_AGENT_KEY, HARBORLINE_AGENT_NAME, HARBORLINE_COMPANY, HARBORLINE_COMPANY_RULE, HARBORLINE_QUESTIONS, HARBORLINE_REASON } from "../../demo/harborline";
 import { AGENT_LIBRARY } from "../../mock/fixtures/agent-library";
 import { DEMO_COMPANY } from "../../mock/fixtures/demo-company";
 import { AGENT } from "../../mock/fixtures/ids";
@@ -22,31 +23,33 @@ const unavailable = () => new LiveDraftError(404, "This agent interview is unava
 export function presentationDesignContext(agentId: string, sessionId: unknown, presentation: unknown): LiveDesignContext {
   const prefix = agentId.slice(0, 36);
   const key = agentId.slice(37);
-  if (!uuid.test(prefix) || agentId[36] !== "-" || ![BAKEHOUSE_AGENT_KEY, AGENT.recovery].includes(key) ||
+  if (!uuid.test(prefix) || agentId[36] !== "-" || ![HARBORLINE_AGENT_KEY, BAKEHOUSE_AGENT_KEY, AGENT.recovery].includes(key) ||
       sessionId !== "design-" + agentId) throw unavailable();
   if (!presentation || typeof presentation !== "object" || Array.isArray(presentation)) throw unavailable();
   const { answers, companyRule } = presentation as Record<string, unknown>;
   if (!answers || typeof answers !== "object" || Array.isArray(answers) ||
       (companyRule !== undefined && (typeof companyRule !== "string" || companyRule.length > 2400))) throw unavailable();
-  const bakery = key === BAKEHOUSE_AGENT_KEY;
   const recovery = AGENT_LIBRARY[AGENT.recovery];
   const brightPathIds: Record<string, string> = { actions: "forbidden" };
   const brightPathQuestions = (recovery.designQuestions ?? []).map(q => {
     const suffix = q.id.replace(/^dq-sr-/, "");
     return { id: brightPathIds[suffix] ?? suffix, question: q.question };
   });
-  const questions = bakery ? BAKEHOUSE_QUESTIONS.map(({ id, question }) => ({ id, question })) : brightPathQuestions;
+  const presentations = {
+    [BAKEHOUSE_AGENT_KEY]: { name: BAKEHOUSE_AGENT_NAME, purpose: BAKEHOUSE_REASON, company: BAKEHOUSE_COMPANY, rule: BAKEHOUSE_COMPANY_RULE, questions: BAKEHOUSE_QUESTIONS },
+    [HARBORLINE_AGENT_KEY]: { name: HARBORLINE_AGENT_NAME, purpose: HARBORLINE_REASON, company: HARBORLINE_COMPANY, rule: HARBORLINE_COMPANY_RULE, questions: HARBORLINE_QUESTIONS },
+    [AGENT.recovery]: { name: recovery.name, purpose: recovery.role, company: DEMO_COMPANY.name, rule: DEMO_COMPANY.alwaysApprove.join(". "), questions: brightPathQuestions },
+  };
+  const current = presentations[key as keyof typeof presentations];
+  const questions = current.questions.map(({id, question}) => ({id, question}));
   const checkedAnswers: Record<string, string> = {};
   for (const [id, answer] of Object.entries(answers)) {
     if (!questions.some(q => q.id === id) || typeof answer !== "string" || !answer.trim() || answer.length > 8000) throw unavailable();
     checkedAnswers[id] = answer.trim();
   }
   return {
-    name: bakery ? BAKEHOUSE_AGENT_NAME : recovery.name,
-    purpose: bakery ? BAKEHOUSE_REASON : recovery.role,
-    company: bakery ? BAKEHOUSE_COMPANY : DEMO_COMPANY.name,
-    rule: typeof companyRule === "string" && companyRule.trim() ? companyRule.trim() :
-      bakery ? BAKEHOUSE_COMPANY_RULE : DEMO_COMPANY.alwaysApprove.join(". "),
+    name: current.name, purpose: current.purpose, company: current.company,
+    rule: typeof companyRule === "string" && companyRule.trim() ? companyRule.trim() : current.rule,
     questions, answers: checkedAnswers,
   };
 }

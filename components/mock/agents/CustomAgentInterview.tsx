@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AudioLines, Check, ClipboardList, Keyboard, Mic, MicOff, Pencil, Phone, PhoneOff } from "lucide-react";
-import { isBakehouseRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isBakehouseRehearsal, isHarborlineRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { useDemoStore } from "@/lib/mock/store";
 import type { PlanAgent } from "@/lib/mock/types";
 import { useLiveCall } from "@/components/live-discovery/useLiveCall";
 import { suggestWalkInReserve } from "@/lib/demo/bakehouse";
+import { HARBORLINE_AGENT_KEY, HARBORLINE_MISSING_TICKET_LABELS, isInvoicePolicy, suggestMissingTicketAction, type InvoicePolicy, type MissingTicketAction } from "@/lib/demo/harborline";
 import { agentDesignTool, type InterviewQuestion as Question, type InterviewSession as Session } from "./agentDesignTool";
 import AgentKnowledgePanel from "./AgentKnowledgePanel";
 import styles from "./agents.module.css";
@@ -63,15 +64,18 @@ function AnswerCard({ question, busy, confirm }: {
   </>;
 }
 
-function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requireReserve, approvedReserve }: {
+function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requireReserve, approvedReserve, invoiceReview, approvedPolicy }: {
   agentId: string; initial: Spec; readOnly: boolean; saving: boolean; saveError: string | null;
   onApprove: (values: Record<string, unknown>) => Promise<void>;
   requireReserve: boolean; approvedReserve?: number;
+  invoiceReview: boolean; approvedPolicy?: InvoicePolicy;
 }) {
   const key = `oriant-design-report:${agentId}`;
   const original = JSON.stringify(initial);
   const [saved, setSaved] = useState(initial);
   const [reserveOverride, setReserveOverride] = useState<string | null>(null);
+  const [missingOverride, setMissingOverride] = useState<MissingTicketAction | null>(null);
+  const [rulesConfirmed, setRulesConfirmed] = useState(false);
   const [edit, setEdit] = useState<Spec | null>(null);
   useEffect(() => {
     try {
@@ -82,6 +86,7 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requ
         if (stored.original === original) {
           setSaved(readSpec({ spec: stored.spec }));
           if (typeof stored.reserve === "string") setReserveOverride(stored.reserve);
+          if (stored.missing === "ask_site_manager" || stored.missing === "ask_leah") setMissingOverride(stored.missing);
         }
       }
     } catch { /* Storage is optional. Approval still persists to the plan. */ }
@@ -89,8 +94,9 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requ
   const values = edit ?? (readOnly ? initial : saved);
   const reserve = reserveOverride ?? String(approvedReserve ?? (requireReserve ? suggestWalkInReserve(values) : null) ?? "");
   const validReserve = /^\d+$/.test(reserve) && Number.isSafeInteger(Number(reserve));
-  function cache(spec: Spec, value: string | null) {
-    try { sessionStorage.setItem(key, JSON.stringify({ original, spec, reserve: value })); } catch { /* Optional draft cache. */ }
+  const missing = missingOverride ?? approvedPolicy?.missingTicket ?? (invoiceReview ? suggestMissingTicketAction(values) : null);
+  function cache(spec: Spec, value: string | null, missingTicket = missingOverride) {
+    try { sessionStorage.setItem(key, JSON.stringify({ original, spec, reserve: value, missing: missingTicket })); } catch { /* Optional draft cache. */ }
   }
   const rows = Object.entries(values).flatMap(([field, value]) =>
     typeof value === "string" ? [{ field, nested: false, value }] :
@@ -98,8 +104,20 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requ
   const saveEdits = () => {
     if (!edit) return;
     setSaved(edit);
-    cache(edit, reserveOverride);
+    const changedEscalation = typeof edit.notes === "object" && typeof saved.notes === "object" && edit.notes.escalation !== saved.notes.escalation;
+    if (changedEscalation) setMissingOverride(null);
+    setRulesConfirmed(false);
+    cache(edit, reserveOverride, changedEscalation ? null : missingOverride);
     setEdit(null);
+  };
+  const approve = () => {
+    if (requireReserve) return onApprove({spec: saved, orderPolicy: {walkInReserve: Number(reserve), ownerApprovesSplit: true}});
+    if (invoiceReview) {
+      if (!rulesConfirmed || !missing) return;
+      const invoicePolicy: InvoicePolicy = {requireTicketAndCharge: true, missingTicket: missing, vendorReply: "leah_approves", payments: "finance_only"};
+      return onApprove({spec: saved, invoicePolicy});
+    }
+    return onApprove({spec: saved});
   };
   return <article className={`oa-card ${styles.paper} ${styles.reportWidth}`}>
     <div className="oa-between">
@@ -108,7 +126,7 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requ
         <Pencil size={14} /> Edit report</button>}
     </div>
     {rows.map(({ field, nested, value }) => <section key={`${nested ? "note" : "field"}-${field}`} className={styles.reportField}>
-      <h3 className="oa-micro">{label(field)}</h3>
+      <h3 className="oa-micro">{invoiceReview && field === "tools" ? "Systems and records" : label(field)}</h3>
       {edit ? <textarea className="oa-textarea" aria-label={label(field)} rows={3} value={value}
         onChange={event => setEdit(nested ? { ...edit, notes: { ...(edit.notes as Record<string, string>), [field]: event.target.value } }
           : { ...edit, [field]: event.target.value })} /> : <p>{value}</p>}
@@ -121,12 +139,28 @@ function Report({ agentId, initial, readOnly, saving, saveError, onApprove, requ
       </label>
       <p className="oa-sub">The coordinator keeps this many boxes on the shelf. You approve any split delivery.</p>
     </section>}
+    {invoiceReview && <section className={styles.reportField} aria-label="Invoice review rules">
+      <h3 className="oa-h3">Invoice review rules</h3>
+      <p>Hold a repeated charge when the vendor, signed work ticket and charge match an earlier payment. Show Leah both invoice lines.</p>
+      <div className={styles.answerLabel}>
+        <label htmlFor="invoice-missing-ticket">When a signed ticket is missing</label>
+        <select id="invoice-missing-ticket" className="oa-input" value={missing ?? ""} disabled={readOnly || saving || Boolean(edit)} onChange={e => {
+          const value = e.target.value as MissingTicketAction;
+          setMissingOverride(value); setRulesConfirmed(false); cache(saved, reserveOverride, value);
+        }}>
+          <option value="" disabled>Choose who to ask</option>
+          {Object.entries(HARBORLINE_MISSING_TICKET_LABELS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        </select>
+      </div>
+      <p>Leah approves each contractor query. Finance releases payments.</p>
+      {!readOnly && <label className="oa-cluster"><input type="checkbox" checked={rulesConfirmed} disabled={saving || Boolean(edit) || !missing}
+        onChange={e => setRulesConfirmed(e.target.checked)} />Confirm invoice review rules</label>}
+    </section>}
     {saveError && <p role="alert" className="oa-sub">{saveError}</p>}
     {!readOnly && <div className="oa-cluster">{edit ? <>
       <button type="button" className="oa-btn oa-btn--ghost" onClick={() => setEdit(null)}>Cancel</button>
       <button type="button" className="oa-btn oa-btn--primary" disabled={rows.some(row => !row.value.trim())} onClick={saveEdits}>Save edits</button>
-    </> : <button type="button" className="oa-btn oa-btn--primary" disabled={saving || !rows.length || (requireReserve && !validReserve)} onClick={() => void onApprove(requireReserve
-      ? { spec: saved, orderPolicy: { walkInReserve: Number(reserve), ownerApprovesSplit: true } } : { spec: saved })}>
+    </> : <button type="button" className="oa-btn oa-btn--primary" disabled={saving || !rows.length || (requireReserve && !validReserve) || (invoiceReview && (!rulesConfirmed || !missing))} onClick={() => void approve()}>
       <Check size={16} />{saving ? "Approving…" : "Approve custom agent design"}
     </button>}</div>}
   </article>;
@@ -206,6 +240,7 @@ export default function CustomAgentInterview({ agentId, agent, readOnly, onAppro
   if (hasReport && (agent.status !== "needs_information" || readOnly)) {
     const policy = agent.realConfig?.orderPolicy as { walkInReserve?: number } | undefined;
     return <Report requireReserve={isBakehouseRehearsal() && agent.agentId === "rush-order-coordinator"}
+      invoiceReview={isHarborlineRehearsal() && agent.agentId === HARBORLINE_AGENT_KEY} approvedPolicy={isInvoicePolicy(agent.realConfig?.invoicePolicy) ? agent.realConfig.invoicePolicy : undefined}
       approvedReserve={policy?.walkInReserve} agentId={agentId} initial={initialSpec} readOnly={readOnly}
       saving={saving} saveError={saveError} onApprove={onApprove} />;
   }

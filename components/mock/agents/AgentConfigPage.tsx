@@ -15,7 +15,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { isHarborlineRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
 import { DUR, EASE } from "@/lib/mock/motion";
@@ -132,7 +132,7 @@ export default function AgentConfigPage({ agentId }: { agentId: string }) {
         </div>
         {planAgent.description && <p className="oa-lead">{planAgent.description}</p>}
         {planAgent.requiredTools && planAgent.requiredTools.length > 0 && (
-          <p className="oa-sub">Needs: {planAgent.requiredTools.join(", ")}</p>
+          <p className="oa-sub">{isHarborlineRehearsal() ? "Record sources · " : "Needs: "}{planAgent.requiredTools.join(", ")}</p>
         )}
       </motion.header>
 

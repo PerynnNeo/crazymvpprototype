@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { isBakehouseRehearsal, rehearsalFetch } from "@/lib/demo/brightpath-client";
+import { usesPresentationCall, rehearsalFetch } from "@/lib/demo/brightpath-client";
 import type { LiveDraft, LiveField } from "@/lib/live-discovery";
 import { DraftTool } from "./draftTool";
 import { useLiveCall } from "./useLiveCall";
@@ -24,7 +24,7 @@ export function useDiscoveryCall({ draft, onDraft }: { draft: LiveDraft; onDraft
   }, [draft, sendContext]);
 
   const start = () => connect(async bridge => {
-    const presentation = isBakehouseRehearsal();
+    const presentation = usesPresentationCall();
     const init = await rehearsalFetch(DRAFT_URL, { method: "POST", signal: bridge.signal, cache: "no-store" });
     const initial = await init.json();
     if (!init.ok || !initial.draft) throw new Error(initial.error || "Could not open your discovery draft.");

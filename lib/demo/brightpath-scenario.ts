@@ -3,8 +3,9 @@ import { emptyLiveDraft, LIVE_FIELDS, REQUIRED_LIVE_FIELDS, reportFromDiscoveryN
 import { AGENT_LIBRARY, LIBRARY_ORDER } from "../mock/fixtures/agent-library";
 import { AGENT, APP, OWNER, RECOMMENDED_APP_IDS } from "../mock/fixtures/ids";
 import type { AgentConfigExt, AgentSpec, AgentTemplate, WorkforcePlanRow } from "../server/planner/types";
-import { isBakehouseRehearsal, REHEARSAL_STATE } from "./brightpath-client";
+import { isBakehouseRehearsal, isHarborlineRehearsal, rehearsalStateKey } from "./brightpath-client";
 import { BAKEHOUSE_AGENT_KEY, BAKEHOUSE_AGENT_NAME, BAKEHOUSE_QUESTIONS, BAKEHOUSE_REASON } from "./bakehouse";
+import { HARBORLINE_AGENT_KEY, HARBORLINE_AGENT_NAME, HARBORLINE_QUESTIONS, HARBORLINE_REASON, isInvoicePolicy } from "./harborline";
 
 interface Rehearsal {
   sessionId: string;
@@ -44,36 +45,51 @@ const inboxTemplate: AgentTemplate = {
   ...templates[0], id: "bakehouse-template-inbox", key: "order-intake", name: "Order Intake",
   description: "Extract the customer, box count and requested delivery time from an order email.",
 };
-const bakeryAgents = [
-  { agentKey: inboxTemplate.key, name: inboxTemplate.name, reasoning: inboxTemplate.description },
-  { agentKey: BAKEHOUSE_AGENT_KEY, name: BAKEHOUSE_AGENT_NAME, reasoning: BAKEHOUSE_REASON },
-];
+const invoiceTemplate: AgentTemplate = {
+  ...templates[0], id: "harborline-template-invoice-intake", key: "invoice-intake", name: "Invoice Intake",
+  description: "Collect the vendor invoice, signed ticket, approved work and payment history before Friday’s payment run.",
+};
+const bakery = { owner: "Maya", intake: inboxTemplate, reviewer: { agentKey: BAKEHOUSE_AGENT_KEY, name: BAKEHOUSE_AGENT_NAME, reasoning: BAKEHOUSE_REASON },
+  questions: BAKEHOUSE_QUESTIONS, tools: [APP.gmail, APP.googleDrive],
+  missing: ["Which boxes are reserved for the counter?", "When must a delivery promise wait for Maya?"] };
+const harborline = { owner: "Leah", intake: invoiceTemplate, reviewer: { agentKey: HARBORLINE_AGENT_KEY, name: HARBORLINE_AGENT_NAME, reasoning: HARBORLINE_REASON },
+  questions: HARBORLINE_QUESTIONS, tools: ["Gmail", "Google Drive", "Finance payment ledger"],
+  missing: ["How do we distinguish a repeated charge from a second visit?", "Who supplies a missing signed work ticket?"] };
+function workflow() {
+  return isHarborlineRehearsal() ? harborline : isBakehouseRehearsal() ? bakery : null;
+}
+function workflowAgents(company: typeof bakery | typeof harborline) {
+  const { intake, reviewer } = company;
+  return [{ agentKey: intake.key, name: intake.name, reasoning: intake.description }, reviewer];
+}
 
 function requiredTools(id: string) {
   return AGENT_LIBRARY[id].integrations.map(tool => tool.integrationId).filter(tool => RECOMMENDED_APP_IDS.includes(tool));
 }
 
 function planRow(state: Rehearsal): WorkforcePlanRow {
+  const company = workflow();
   return {
     id: `plan-${state.sessionId}`, role_b_handoff_id: state.sessionId, organization_id: `org-${state.sessionId}`,
     status: state.planApprovedAt ? "approved" : "draft", approved_at: state.planApprovedAt,
     version: 1, current_version: 1, created_at: state.report?.approvedAt ?? "",
-    plan: { agents: isBakehouseRehearsal() ? bakeryAgents : LIBRARY_ORDER.map(id => ({
+    plan: { agents: company ? workflowAgents(company) : LIBRARY_ORDER.map(id => ({
       agentKey: id, name: AGENT_LIBRARY[id].name, reasoning: AGENT_LIBRARY[id].customProposal?.whyCustom ?? AGENT_LIBRARY[id].role,
     })) },
   };
 }
 
 function makeRoster(state: Rehearsal): AgentConfigExt[] {
-  if (isBakehouseRehearsal()) return bakeryAgents.map(({ agentKey }) => {
-    const custom = agentKey === BAKEHOUSE_AGENT_KEY;
+  const company = workflow();
+  if (company) return workflowAgents(company).map(({ agentKey }) => {
+    const custom = agentKey === company.reviewer.agentKey;
     return { id: `${state.sessionId}-${agentKey}`, workforce_plan_id: planRow(state).id, agent_key: agentKey,
-      template_id: custom ? undefined : inboxTemplate.id, agent_type: custom ? "custom" : "preset",
+      template_id: custom ? undefined : company.intake.id, agent_type: custom ? "custom" : "preset",
       created_at: state.report?.approvedAt ?? "", status: custom ? "needs_information" : "configured",
-      required_tools: custom ? [APP.gmail, APP.googleDrive] : [APP.gmail],
+      required_tools: custom || company === harborline ? company.tools : [APP.gmail],
       config: custom ? { companyApprovalRule: state.report?.constraints.join("\n"), designProposal: {
-        whyCustom: BAKEHOUSE_REASON, missingInformation: ["Which boxes are reserved for the counter?", "When must a delivery promise wait for Maya?"],
-      } } : { operating_mode: "draft_only", approval_owner: "Maya" } };
+        whyCustom: company.reviewer.reasoning, missingInformation: company.missing,
+      } } : { operating_mode: "draft_only", approval_owner: company.owner } };
   });
   return LIBRARY_ORDER.map(id => {
     const def = AGENT_LIBRARY[id];
@@ -121,32 +137,43 @@ function discovery(state: Rehearsal, resource: string, method: string, body: Bod
     state.report ??= reportFromDiscoveryNotes(state.draft);
   } else if (body.action === "approve" && state.report) {
     if (state.report.status !== "approved") {
-      state.report = { ...state.report, status: "approved", approvedBy: isBakehouseRehearsal() ? "Maya" : OWNER.name, approvedAt: new Date().toISOString() };
+      state.report = { ...state.report, status: "approved", approvedBy: workflow()?.owner ?? OWNER.name, approvedAt: new Date().toISOString() };
       state.agents = makeRoster(state);
     }
   } else return error("Prepare the company report before approving it.", 409);
   return Response.json(reportState(state));
 }
 
+function invoiceSources(inputs: string) {
+  return [
+    /\bgmail\b/i.test(inputs) && "Gmail",
+    /\b(?:google\s+)?drive\b/i.test(inputs) && "Google Drive",
+    /\bledger\b|\bpayment (?:record|history)/i.test(inputs) && "Finance payment ledger",
+  ].filter(Boolean).join(", ") || inputs;
+}
 function designSpec(answers: Record<string, string>): AgentSpec {
   const actions = answers.forbidden.split(/(?<=[.!?])\s+/);
   const restricted = actions.filter(line => /\b(never|cannot|must not|approv(?:e|al|ed)|permission)\b/i.test(line));
   const permitted = actions.filter(line => !restricted.includes(line));
   const tools = ["HubSpot", "QuickBooks", "Slack", "Gmail", "WhatsApp", "Google Calendar", "Google Drive"]
     .filter(name => answers.inputs.toLowerCase().includes(name.toLowerCase()));
-  return { objective: answers.objective, trigger: answers.trigger, inputs: answers.inputs, tools: tools.join(", ") || answers.inputs,
+  return { objective: answers.objective, trigger: answers.trigger, inputs: answers.inputs,
+    tools: isHarborlineRehearsal() ? invoiceSources(answers.inputs) : tools.join(", ") || answers.inputs,
     rules: permitted.join(" ") || answers.forbidden, forbidden: restricted.join(" ") || answers.forbidden,
     notes: { escalation: answers.escalation }, success: answers.success };
 }
 
 function configureAgent(state: Rehearsal, agentId: string, action: string, body: Body) {
-  const questions = isBakehouseRehearsal() ? BAKEHOUSE_QUESTIONS : recoveryQuestions;
+  const questions = workflow()?.questions ?? recoveryQuestions;
   const agent = state.agents.find(item => item.id === agentId);
   if (!agent) return error("This agent is outside the current rehearsal.", 404);
   if (state.planApprovedAt) return error("This workforce plan has already been approved.", 409);
   if (action === "configure") {
     if (agent.status === "needs_information") return error("Complete the design interview first.", 409);
     if (agent.agent_type === "custom" && (!body.spec || typeof body.spec !== "object")) return error("Review this agent's design report first.");
+    if (agent.agent_key === HARBORLINE_AGENT_KEY && !isInvoicePolicy(body.invoicePolicy)) {
+      return error("Review the charge evidence, missing-ticket owner and payment boundary before approving the reviewer.", 422);
+    }
     if (agent.agent_key === BAKEHOUSE_AGENT_KEY) {
       const policy = body.orderPolicy as { walkInReserve?: number; ownerApprovesSplit?: boolean } | undefined;
       if (typeof policy?.walkInReserve !== "number" || !Number.isSafeInteger(policy.walkInReserve) || policy.walkInReserve < 0 || policy.ownerApprovesSplit !== true) {
@@ -191,9 +218,10 @@ function route(state: Rehearsal, path: string[], method: string, body: Body): Re
   if (area === "onboarding" && id === "live") return discovery(state, action, method, body);
   if (state.report?.status !== "approved") return error("Approve your company report before opening Planner.", 409);
   const plan = planRow(state);
+  const company = workflow();
   if (area === "planner") {
     if (id === "context" && method === "GET") return Response.json({ organizationId: plan.organization_id, sessionId: state.sessionId,
-      roleBHandoffId: state.sessionId, plan, agents: state.agents, templates: isBakehouseRehearsal() ? [inboxTemplate] : templates });
+      roleBHandoffId: state.sessionId, plan, agents: state.agents, templates: company ? [company.intake] : templates });
     if (id === "agent" && method === "POST") return configureAgent(state, action, path.slice(3).join("/"), body);
     if (id !== plan.id) return error("This plan is outside the current rehearsal.", 404);
     if (action === "approve" && method === "POST") {
@@ -209,7 +237,7 @@ function route(state: Rehearsal, path: string[], method: string, body: Body): Re
   if (area === "integrations" && id === plan.organization_id && state.planApprovedAt) {
     const tools = RECOMMENDED_APP_IDS.map(toolKey => ({ toolKey,
       status: state.connectedTools.includes(toolKey) ? "connected" : "not_connected", provider: "rehearsal",
-      neededByAgents: state.agents.filter(a => a.required_tools?.includes(toolKey)).map(a => AGENT_LIBRARY[a.agent_key]?.name ?? bakeryAgents.find(b => b.agentKey === a.agent_key)?.name),
+      neededByAgents: state.agents.filter(a => a.required_tools?.includes(toolKey)).map(a => AGENT_LIBRARY[a.agent_key]?.name ?? (company && workflowAgents(company).find(b => b.agentKey === a.agent_key)?.name)),
     })).filter(tool => tool.neededByAgents.length);
     if (!action && method === "GET") return Response.json({ plan, tools });
     if (tools.some(tool => tool.toolKey === action) && path[3] === "connect" && method === "POST") {
@@ -217,16 +245,28 @@ function route(state: Rehearsal, path: string[], method: string, body: Body): Re
       return Response.json({ status: "connected" });
     }
   }
-  return error("This action is outside the prepared BrightPath rehearsal.", 404);
+  return error("This action is outside this workspace.", 404);
 }
 
 /** Read after the lazy import completes. Mutations and the write happen in one JS turn. */
 export function respondToRehearsal(input: string, init?: RequestInit): Response {
   const path = new URL(input, window.location.origin).pathname;
   if (!path.startsWith("/api/")) return error("Unknown rehearsal request.", 404);
-  const stateKey = isBakehouseRehearsal() ? "oriant-bakehouse-v1" : REHEARSAL_STATE;
+  const stateKey = rehearsalStateKey();
   const raw = sessionStorage.getItem(stateKey);
   const state: Rehearsal = raw ? JSON.parse(raw) : initialRehearsal();
+  // Preserve the same workspace when reopening earlier versions of the presentation.
+  if (isHarborlineRehearsal()) {
+    for (const agent of state.agents) {
+      if (agent.required_tools?.includes(APP.quickbooks) || agent.required_tools?.includes(APP.gmail)) {
+        agent.required_tools = harborline.tools;
+        const spec = agent.config.spec;
+        if (spec && typeof spec === "object" && "tools" in spec && spec.tools === "Gmail" && state.answers.inputs) {
+          spec.tools = invoiceSources(state.answers.inputs);
+        }
+      }
+    }
+  }
   const body = typeof init?.body === "string" ? JSON.parse(init.body) as Body : {};
   const response = route(state, path.slice(5).split("/"), init?.method ?? "GET", body);
   if (response.ok) sessionStorage.setItem(stateKey, JSON.stringify(state));

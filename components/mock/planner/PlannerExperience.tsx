@@ -15,7 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CircleCheckBig, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useDemoStore } from "@/lib/mock/store";
 import { ensurePlanLoaded } from "@/lib/mock/planner-bootstrap";
-import { isBakehouseRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
+import { isBakehouseRehearsal, isHarborlineRehearsal, rehearsalFetch, rehearsalHref } from "@/lib/demo/brightpath-client";
 import { DUR, EASE } from "@/lib/mock/motion";
 import Drawer from "@/components/mock/ui/Drawer";
 import PlannerControls from "./PlannerControls";
@@ -45,6 +45,7 @@ export default function PlannerExperience() {
 
   const approved = plan.status === "approved";
   const bakery = isBakehouseRehearsal();
+  const harborline = isHarborlineRehearsal();
 
   const fetchCost = useCallback(async (planId: string) => {
     try {
@@ -111,7 +112,8 @@ export default function PlannerExperience() {
             Your <span className="oa-serif">workforce</span> plan
           </h1>
           <p className="oa-lead">
-            {bakery ? "Order Intake reads the request. Teach the Rush Order Coordinator how your kitchen makes a delivery promise." :
+            {harborline ? "Invoice Intake collects the records. Teach the Contractor Invoice Reviewer which charges need Leah’s attention before Friday’s payment run." :
+              bakery ? "Order Intake reads the request. Teach the Rush Order Coordinator how your kitchen makes a delivery promise." :
               "Review how each agent will run, configure the ones that need it, then approve the plan to move on to connecting tools."}
           </p>
         </div>
@@ -163,11 +165,11 @@ export default function PlannerExperience() {
                     Workforce plan approved
                   </p>
                   <p className={styles.bannerSub} style={{ color: "var(--oa-muted-strong)" }}>
-                    Version {plan.version} is locked. {bakery ? "Next, build the coordinator and check the first order." : "Next, connect the tools your agents need."}
+                    Version {plan.version} is locked. {harborline ? "Build the reviewer and check the contractor’s invoice." : bakery ? "Next, build the coordinator and check the first order." : "Next, connect the tools your agents need."}
                   </p>
                 </div>
                 <Link href={rehearsalHref("/app/integrations")} className="oa-btn oa-btn--primary">
-                  {bakery ? "Open order desk" : "Continue to integrations"}
+                  {harborline ? "Open invoice desk" : bakery ? "Open order desk" : "Continue to integrations"}
                   <ArrowRight size={15} aria-hidden />
                 </Link>
               </div>
@@ -198,7 +200,7 @@ export default function PlannerExperience() {
 
                 <PlanList selection={selection} onSelect={setSelection} approved={approved} />
 
-                {!approved && (
+                {!approved && !harborline && (
                   <p className="oa-sub" style={{ marginTop: 12 }}>
                     Adding, removing, and reordering agents via chat is coming in a future update —
                     for now, configure each agent below and approve when ready.

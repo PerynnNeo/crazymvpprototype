@@ -161,6 +161,15 @@ assert.match(JSON.stringify(provider.at(-1).session.input), /Answer by 7 AM/);
 assert.equal((await live(request({ ...presentation, presentation: { answers: { arbitrary: "override" } } }), props(bakery))).status, 404);
 assert.equal((await live(request({ ...presentation, sdp: "v=0" }), props(bakery))).status, 400);
 assert.equal((await live(request({ ...presentation, sdp: offer + "x".repeat(66000) }), props(bakery))).status, 413);
-for (let i=0; i<3; i++) assert.equal((await live(request(presentation), props(bakery))).status, 201);
+const harborline = randomUUID() + "-contractor-invoice-reviewer";
+const harborlineOffer = { sdp: offer, sessionId: "design-" + harborline,
+  presentation: { answers: {objective: "Gather the invoice and the signed work ticket."}, companyRule: "Leah approves queries. Finance releases payments." } };
+assert.equal((await live(request(harborlineOffer), props(harborline))).status, 201);
+const harborlineContext = JSON.stringify(provider.at(-1).session.input);
+assert.match(harborlineContext, /Harborline Property Management/);
+assert.match(harborlineContext, /can’t find the ticket/);
+assert.match(harborlineContext, /Finance releases payments/);
+assert.doesNotMatch(harborlineContext, /Bakehouse|BrightPath/);
+for (let i=0; i<2; i++) assert.equal((await live(request(presentation), props(bakery))).status, 201);
 assert.equal((await live(request(presentation), props(bakery))).status, 429);
 console.log("Verified authenticated agent Live negotiation, scoped tool schema, owner corrections, approved-report lock, and rate-limited presentation calls.");
